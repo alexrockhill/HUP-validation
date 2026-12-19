@@ -8,15 +8,18 @@ seizure onset, or at the start of the clip). No treated zone or seizure onset zo
 
 Per seizure:  drop = median s(-60..0 s) - median s(0..60 s)
 Per patient:  the largest drop over the first three seizure clips
-Outcome:      Engel I or II = success; AUC of the patient value against outcome
+Outcome:      AUC of the patient value against Engel I-II vs III-IV, and
+              against Engel I vs II-IV (the dataset's own ``outcome`` column)
 
-Usage:
-    python hup_synchronizability_auc.py --participants participants.tsv --data-root /path/to/bids
+Data: the published HUP cohort, OpenNeuro ds004100 (58 patients). Download the
+``task-ictal`` recordings with their ``channels.tsv`` and ``events.tsv`` and
+the dataset's ``participants.tsv``, then:
 
-``participants.tsv`` needs the columns participant_id, site and engel; rows
-without an Engel class are skipped. Each patient's
-recordings are found as ``<data-root>/<participant_id>/**/*_ieeg.edf`` with the
-BIDS ``channels.tsv`` and ``events.tsv`` next to them.
+    python hup_synchronizability_auc.py --data-root /path/to/ds004100
+
+Contacts are those with ``status`` = ``good`` in ``channels.tsv``; the seizure
+onset is the ``sz onset`` row of ``events.tsv``; outcome is the ``engel``
+column of ``participants.tsv``.
 
 Requires numpy, scipy, pandas, mne and scikit-learn.
 """
@@ -101,16 +104,16 @@ def s_series(X, fs, step):
 # --- one seizure clip ---
 def seizure_drop(edf, step=STEP):
     base = edf[: -len("_ieeg.edf")]
-    ch = pd.read_csv(base + "_channels.tsv", sep="\t")
-    ev = pd.read_csv(base + "_events.tsv", sep="\t")
-    ev = ev[ev["value"] == 1] if "value" in ev else ev
+    ch = pd.read_csv(base + "_channels.tsv", sep="\t", encoding="utf-8-sig")
+    ev = pd.read_csv(base + "_events.tsv", sep="\t", encoding="utf-8-sig")
+    ev = ev[ev["trial_type"].astype(str).str.contains("onset")]
     if not len(ev):
         return None
     onset = float(ev["onset"].iloc[0])
     raw = mne.io.read_raw_edf(edf, preload=False)
     fs = float(raw.info["sfreq"])
     good = (ch["status"].astype(str).str.lower() == "good") & ch["type"].astype(str).str.upper().isin(["SEEG", "ECOG"])
-    picks = [i for i in np.flatnonzero(good.to_numpy()) if i < len(raw.ch_names)]
+    picks = [raw.ch_names.index(n) for n in ch["name"][good] if n in raw.ch_names]
     if len(picks) < MIN_CONTACTS:
         return None
     t0, t1 = max(0.0, onset - GRID_START), min(raw.n_times / fs, onset + POST + step)
@@ -136,33 +139,35 @@ def patient_value(args):
         m = re.search(r"run-(\d+)", f)
         return int(m.group(1)) if m else 0
 
-    edfs = sorted(glob.glob(os.path.join(folder, "**", "*_ieeg.edf"), recursive=True), key=lambda f: (run(f), f))
+    edfs = sorted(glob.glob(os.path.join(folder, "**", "*task-ictal*_ieeg.edf"), recursive=True), key=lambda f: (run(f), f))
     drops = [d for d in (seizure_drop(f, step) for f in edfs[:MAX_SEIZURES]) if d is not None and np.isfinite(d)]
     return (max(drops) if drops else np.nan), len(drops)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--participants", required=True)
-    ap.add_argument("--data-root", required=True)
-    ap.add_argument("--site", default="HUP")
+    ap.add_argument("--data-root", required=True, help="ds004100 folder")
     ap.add_argument("--step", type=int, default=STEP, help="seconds between 1-s windows")
     ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args()
     warnings.filterwarnings("ignore")
     mne.set_log_level("ERROR")
 
-    t = pd.read_csv(a.participants, sep="\t")
-    t = t[(t["site"] == a.site) & t["engel"].notna()]
-    t = t.assign(success=t["engel"].astype(str).str.upper().str.match(r"^(I|II)[A-D]?$").astype(int))
+    t = pd.read_csv(os.path.join(a.data_root, "participants.tsv"), sep="\t", encoding="utf-8-sig")
+    t = t[t["engel"].notna()]
+    t["engel_class"] = t["engel"].astype(str).str[0].astype(int)
     with Pool(a.jobs) as p:
         res = p.map(patient_value, [(os.path.join(a.data_root, pid), a.step) for pid in t["participant_id"]])
     t["drop"], t["n_seizures"] = zip(*res)
+    print(f"{len(t)} patients, {int(t['drop'].isna().sum())} without a usable seizure recording")
     t = t[t["drop"].notna()]
-    print(t[["participant_id", "implant", "engel", "success", "n_seizures", "drop"]].round(3).to_string(index=False)
-          if "implant" in t else t[["participant_id", "engel", "success", "n_seizures", "drop"]].round(3).to_string(index=False))
-    print(f"\n{a.site}: {len(t)} patients, {int(t.success.sum())} with Engel I-II")
-    print(f"AUC = {roc_auc_score(t.success, t['drop']):.3f}")
+    print(t[["participant_id", "implant", "therapy", "engel", "n_seizures", "drop"]].round(3).to_string(index=False))
+    for name, y in (("Engel I-II vs III-IV", t.engel_class <= 2), ("Engel I vs II-IV", t.engel_class == 1)):
+        print(f"\n{name}: {int(y.sum())} of {len(t)} successful, AUC = {roc_auc_score(y, t['drop']):.3f}")
+        for imp, g in t.groupby("implant"):
+            yy = y[g.index]
+            if yy.nunique() > 1:
+                print(f"  {imp}: {int(yy.sum())} of {len(g)}, AUC = {roc_auc_score(yy, g['drop']):.3f}")
 
 
 if __name__ == "__main__":
