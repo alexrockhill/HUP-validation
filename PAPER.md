@@ -40,12 +40,14 @@ fragility.
 | Measure \ cohort | Kini series (mostly private) | HUP (ds004100) | Li (ds003029) |
 |---|---|---|---|
 | Synchronizability drop | **0.83** (recovered series, n=26) | 0.56–0.58 (n=55) | 0.66 (n=31) |
-| Neural fragility | not computed‡ | 0.47† (outcome) | **0.73 reported / 0.60 reproduced**§ |
+| Neural fragility | not computed‡ | 0.45 outcome / 0.62 loc (n=55)† | **0.73 reported / 0.54 outcome / 0.60 loc**§ |
 
 ‡ Fragility was not applied to Kini's private series (no access, and it is a
 different modelling task).
-† Fragility outcome AUC on HUP from the production pipeline / Li's method; our
-from-scratch outcome proxy is weaker still (see below).
+† From-scratch HUP fragility: outcome AUC 0.45 (SOZ-minus-rest score); SOZ/resected
+localization AUC 0.62. Localization on HUP is essentially the same as on ds003029
+(0.60) — fragility localizes the epileptogenic zone about equally on both cohorts
+— but the outcome score is at chance on HUP.
 § ds003029 *is* Li's authors'-own cohort. Li report an outcome AUC ≈0.73 there;
 our independent from-scratch implementation reproduces the paper's *localization*
 claim (SOZ-vs-rest AUC 0.60, n=30) but, with a simple SOZ-minus-rest outcome
@@ -53,9 +55,11 @@ score, only 0.54 for outcome — the published 0.73 depends on a trained classif
 over the biomarker, not the biomarker alone.
 
 The diagonal (home cohort) is where each model was tuned and reported; the
-off-diagonal is where it must work to be a biomarker. Every off-diagonal cell
-sits between 0.47 and 0.66 — i.e. weak to moderate, and in no case near the
-published 0.73–0.89.
+off-diagonal is where it must work to be a biomarker. The informative split is
+*localization vs outcome*: fragility localizes equally on both cohorts (0.60–0.62)
+but predicts outcome only at chance (0.45–0.54) once the trained-classifier layer
+is removed, and synchronizability's outcome separation does not survive leaving
+the authors' own cohort (0.56–0.66 vs 0.83).
 
 ## 1. Synchronizability (Kini / Bernabei 2019)
 
@@ -98,9 +102,12 @@ is ~1.
   relies on a trained logistic model over per-seizure samples, not this simple
   contrast; the gap illustrates how outcome performance depends on the modelling
   layer, not only the biomarker.
-- **Does not transfer to HUP.** On ds004100 the fragility-outcome AUC is **0.47**
-  (production pipeline / Li's method; p = 0.73) — at chance. [From-scratch HUP
-  localization: see `fragility_ds004100.csv` once computed.]
+- **Does not predict outcome on HUP.** From-scratch on ds004100 (n=55): the
+  outcome AUC is **0.45** — at chance. Notably the SOZ/resected **localization**
+  AUC is **0.62**, essentially identical to ds003029 (0.60): fragility finds the
+  epileptogenic zone about as well on both cohorts, but that localization does not
+  translate into outcome prediction without the trained classifier of the
+  original paper (`fragility_ds004100.csv`).
 
 Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
 `run_fragility_ds004100.py`.
