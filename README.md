@@ -2,12 +2,11 @@
 
 Reproducibility study of iEEG "virtual-resection" outcome models on public data
 only. **[`PAPER.md`](PAPER.md)** is the write-up ("Crisis in replication of iEEG
-virtual-resection outcome models"); it evaluates three published biomarkers —
-broadband synchronizability (Kini, Bernabei et al., *Brain* 2019), neural
-fragility (Li et al., *Nat. Neurosci.* 2021), and the visual gamma × preictal
-spike feature (Abdallah et al., *Ann. Neurol.* 2025) — on their authors' own
-cohorts and on independent public cohorts (OpenNeuro
-[ds004100](https://openneuro.org/datasets/ds004100) and
+virtual-resection outcome models"); it evaluates two published biomarkers that
+can be reimplemented faithfully from the signal — broadband synchronizability
+(Kini, Bernabei et al., *Brain* 2019) and neural fragility (Li et al., *Nat.
+Neurosci.* 2021) — on their authors' own cohorts and on independent public
+cohorts (OpenNeuro [ds004100](https://openneuro.org/datasets/ds004100) and
 [ds003029](https://openneuro.org/datasets/ds003029)).
 
 Scripts (each takes a dataset root via `argv[1]` or a `DS004100_ROOT` /
@@ -15,7 +14,6 @@ Scripts (each takes a dataset root via `argv[1]` or a `DS004100_ROOT` /
 
 - `hup_synchronizability_auc.py`, `run_sync_ds003029.py` — synchronizability
 - `neural_fragility.py`, `run_fragility_ds003029.py`, `run_fragility_ds004100.py` — fragility
-- `visual_features.py`, `run_visual_ds004100.py`, `run_visual_ds003029.py` — gamma × preictal spikes
 
 The rest of this README documents the synchronizability analysis in detail.
 

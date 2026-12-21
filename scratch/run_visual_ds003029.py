@@ -3,7 +3,8 @@ Li neural-fragility dataset (ds003029). ds003029 provides no per-channel resecte
 list, so the clinical SOZ (sourcedata/clinical_data_summary.xlsx) is used as the
 target zone -- the paper also benchmarks the feature against the SOZ. Public data.
 """
-import sys, glob, re, gc, warnings, numpy as np, pandas as pd
+import os, sys, glob, re, gc, warnings, numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 warnings.filterwarnings("ignore")
 import mne
 from sklearn.metrics import roc_auc_score

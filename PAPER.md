@@ -8,43 +8,54 @@ used.**
 
 ## Summary
 
-Three intracranial-EEG (iEEG) biomarkers have been published as strong,
+Two intracranial-EEG (iEEG) biomarkers that can be reimplemented faithfully from
+the signal — without any expert annotation step — have been published as strong,
 generalizable predictors of epilepsy-surgery outcome:
 
 | Model | Reference | Published headline |
 |---|---|---|
 | Broadband **synchronizability** drop | Kini, Bernabei et al., *Brain* 2019 | AUC 0.89 |
 | **Neural fragility** | Li et al., *Nat. Neurosci.* 2021 | SOZ-localization ≈0.6; outcome ≈0.73 |
-| Visual **gamma × preictal spike** co-occurrence | Abdallah et al., *Ann. Neurol.* 2025 | AUC 0.82 (deriv.), 0.78 (HUP), 0.76 (CHUNA) |
 
 Each is reported as a measure that separates good from poor surgical outcomes.
 We re-derive each one with a transparent, dependency-free implementation and ask
 two questions: (1) does the effect reproduce on the authors' *own* cohort, and
-(2) does it transfer to an *independent* public cohort — including the dataset
-of one of the other models? The pattern is consistent across all three: the
-home-cohort effect is real, but it attenuates toward chance on independent
-public data, and no measure transfers cleanly across cohorts.
+(2) does it transfer to an *independent* public cohort — including the dataset of
+the other model? The pattern is consistent: the home-cohort effect is real, but
+it attenuates toward chance on independent public data, and neither measure
+transfers cleanly across cohorts.
+
+(An annotation-based model — the visual gamma × preictal spike feature of
+Abdallah et al., *Ann. Neurol.* 2025 — requires expert spike marking and so
+cannot be reimplemented faithfully here; it is deliberately left out of this
+study.)
 
 ## The cross-cohort matrix
 
 Outcome AUCs (good outcome = seizure-free / Engel I; higher AUC = better
-separation). Bold cells are each model evaluated on its authors' own cohort.
+separation). **Bold** marks each model on its authors' own cohort — Kini's
+recovered Mayo+HUP series for synchronizability, and ds003029 itself for Li's
+fragility.
 
-| Measure \ cohort | Authors' own series | HUP (ds004100) | Li (ds003029) |
+| Measure \ cohort | Kini series (mostly private) | HUP (ds004100) | Li (ds003029) |
 |---|---|---|---|
 | Synchronizability drop | **0.83** (recovered series, n=26) | 0.56–0.58 (n=55) | 0.66 (n=31) |
-| Neural fragility | — | 0.47† (outcome) | **0.60** (SOZ-localization, n=30) |
-| Gamma × preictal spikes | 0.78–0.82 (reported) | 0.60 (n=54) | 0.68 (n=34, SOZ target) |
+| Neural fragility | not computed‡ | 0.47† (outcome) | **0.73 reported / 0.60 reproduced**§ |
 
+‡ Fragility was not applied to Kini's private series (no access, and it is a
+different modelling task).
 † Fragility outcome AUC on HUP from the production pipeline / Li's method; our
-from-scratch outcome proxy is weaker still (see below). The from-scratch
-fragility reproduces Li's *localization* claim on ds003029 (0.60) but not a
-strong *outcome* separation.
+from-scratch outcome proxy is weaker still (see below).
+§ ds003029 *is* Li's authors'-own cohort. Li report an outcome AUC ≈0.73 there;
+our independent from-scratch implementation reproduces the paper's *localization*
+claim (SOZ-vs-rest AUC 0.60, n=30) but, with a simple SOZ-minus-rest outcome
+score, only 0.54 for outcome — the published 0.73 depends on a trained classifier
+over the biomarker, not the biomarker alone.
 
 The diagonal (home cohort) is where each model was tuned and reported; the
 off-diagonal is where it must work to be a biomarker. Every off-diagonal cell
-sits between 0.47 and 0.68 — i.e. weak to moderate, and in no case near the
-published 0.78–0.89.
+sits between 0.47 and 0.66 — i.e. weak to moderate, and in no case near the
+published 0.73–0.89.
 
 ## 1. Synchronizability (Kini / Bernabei 2019)
 
@@ -94,37 +105,12 @@ is ~1.
 Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
 `run_fragility_ds004100.py`.
 
-## 3. Visual gamma × preictal spikes (Abdallah 2025)
-
-The paper's optimal feature is the spatial co-occurrence of visually-marked
-gamma spikes and preictal spikes; a patient is scored by the Jaccard overlap of
-that channel set with the resected zone, predicting seizure freedom (AUC 0.82
-derivation, 0.78 on HUP, 0.76 on CHUNA).
-
-`visual_features.py` reimplements this with an **automatic** spike detector
-(robust z-score sharp-transient detection on a neighboring-contact bipolar
-montage; a gamma spike additionally requires ≥3 gamma-band oscillations before
-spike onset) in place of the paper's expert visual marking.
-
-- **On HUP (the paper's own external cohort):** automated AUC **0.60** (n=54),
-  with the correct direction (successful patients have higher feature-vs-resected
-  overlap: median 0.14 vs 0.08). The paper reports **0.78** on its 27-patient HUP
-  subset. The gap is largely attributable to automatic vs expert spike marking —
-  this is a *fidelity* caveat, not a clean non-replication.
-- **Extends to the Li cohort (ds003029):** automated AUC **0.68** (n=34), using
-  the clinical SOZ as the target zone because ds003029 has no per-channel
-  resected list. The feature performs about as well on ds003029 as on HUP under
-  automated detection.
-
-Scripts: `visual_features.py`, `run_visual_ds004100.py`,
-`run_visual_ds003029.py`.
-
 ## Interpretation
 
-Across three independent biomarkers the same shape appears: **a strong result on
-the cohort where the method was developed, and a weak-to-moderate result
-everywhere else.** The causes are not a single coding error but a set of
-structural and methodological dependencies:
+Across both biomarkers the same shape appears: **a strong result on the cohort
+where the method was developed, and a weak-to-moderate result everywhere else.**
+The causes are not a single coding error but a set of structural and
+methodological dependencies:
 
 1. **Non-public signal.** For synchronizability, most poor-outcome and all Mayo
    patients — which carry the effect — are not openly available.
@@ -152,8 +138,6 @@ pip install numpy scipy pandas mne scikit-learn openpyxl
 DS004100_ROOT=/path/to/ds004100 python run_fragility_ds004100.py
 DS003029_ROOT=/path/to/ds003029 python run_fragility_ds003029.py
 DS003029_ROOT=/path/to/ds003029 python run_sync_ds003029.py
-DS004100_ROOT=/path/to/ds004100 python run_visual_ds004100.py
-DS003029_ROOT=/path/to/ds003029 python run_visual_ds003029.py
 python hup_synchronizability_auc.py --data-root /path/to/ds004100
 ```
 
