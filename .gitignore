@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+# local dataset copies, if placed inside the repo
+ds003029/
+ds004100/
