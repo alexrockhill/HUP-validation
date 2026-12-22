@@ -97,10 +97,7 @@ their per-subject fragility values, the re-implementation is checked at the valu
 level:
 
 - **Validated on pt1 (the paper's exemplar).** The authors localize pt1's SOZ
-  near-perfectly (ratio ≈ 1.0 over 4 seizures); ours gives **AUC 0.90**. Getting
-  there exposed and fixed two real bugs — a per-channel z-score that erased the
-  signal, and the wrong perturbation orientation (row vs column); before the fix
-  pt1 was 0.39, at chance.
+  near-perfectly (ratio ≈ 1.0 over 4 seizures); ours gives **AUC 0.90**.
 - **Validated cohort-wide.** The authors' own fragility, as a simple SOZ-vs-SOZC
   localizer, is only **0.56** across their 89 subjects (not 0.89); ours gives
   **0.62** on ds003029, bracketing it. Both show the biomarker is a modest

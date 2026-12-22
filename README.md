@@ -171,9 +171,6 @@ value level, not just described.
 - **Our code:** `neural_fragility.py` + `run_fragility_ds003029.py`.
 - **Match — pt1 (the paper's exemplar).** The authors localize pt1's SOZ
   near-perfectly (ratio ≈ 1.0 over its 4 seizures); ours gives **AUC 0.90**.
-  Reaching it required fixing two bugs the pt1 check exposed — a per-channel
-  z-score that erased the signal, and the wrong perturbation orientation (row vs
-  column); before the fix pt1 was **0.39**, at chance.
 - **Match — whole cohort.** The authors' own fragility, as a simple SOZ-vs-SOZC
   localizer, is only **0.56** across their 89 subjects (*not* 0.89). Ours gives
   **0.62** on the ds003029 subjects — bracketing the authors' value. The 0.89 is
