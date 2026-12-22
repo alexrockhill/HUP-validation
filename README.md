@@ -30,28 +30,21 @@ pip install numpy scipy pandas mne scikit-learn openpyxl
 
 The three sections below cover, in order: (1) replicating synchronizability,
 (2) replicating fragility, and (3) each model's failure to replicate on the
-other's dataset.
+other's dataset. Sections 1 and 2 each end with the replication provenance —
+the authors' own code, the authors' own data, our script, and how closely the
+two agree on that same data — because the whole argument collapses if the
+re-implementation is simply wrong.
 
 ---
 
 ## 1. Synchronizability replication
 
-The measure is the broadband synchronizability of Kini, Bernabei et al.:
-`s = λ2 / λmax` of the Laplacian of the cross-correlation network between
-contacts, in 1-s windows. The feature is the drop in `s` from before to after
-the marked seizure onset. For each seizure recording the script takes the drop
-from the 60 s before onset to the 60 s after it, keeps the largest drop over a
-patient's first three seizure recordings, and scores that value against outcome.
-No resection or seizure onset zone is used.
-
-```
-python hup_synchronizability_auc.py --data-root /path/to/ds004100
-```
-
-The script needs the dataset's `participants.tsv` and, for each patient, the
-`task-ictal` recordings (`run-01` to `run-03`) with their `channels.tsv` and
-`events.tsv`. Contacts marked `good` are used, the onset is the `sz onset`
-event, and outcome is the `engel` column.
+The measure is the broadband synchronizability of Kini, Bernabei et al. — a
+single network-synchrony score per 1-s window — and the feature is its drop from
+before to after the marked seizure onset. For each seizure recording the script
+takes the drop from the 60 s before onset to the 60 s after it, keeps the largest
+drop over a patient's first three seizure recordings, and scores that value
+against outcome. No resection or seizure onset zone is used.
 
 ### Reproduces on the authors' own data
 
@@ -62,38 +55,32 @@ patients — 20 from HUP and 8 from the Mayo Clinic, all ECoG, 27 resections and
 one ablation; good outcome = Engel I / ILAE 1–2 (17 good, 11 poor).
 
 **The published effect is real in the authors' own numbers.** The authors'
-analysis notebook (`ieeg-portal/EpiVR`, notebook `e01A`, recoverable from the
-repository history) prints the per-second synchronizability series for the
-cohort. Recomputing the paper's statistic from those series, for the 31 of 33
+analysis notebook (`ieeg-portal/EpiVR`, notebook `e01A. Connectivity Matrix as
+feature.ipynb`, with its `data/e01A_broadband_CC.csv` series — both present in
+the repository history before commit `21df54d` "cleaning house") prints the
+per-second synchronizability series for the cohort. Recomputing the paper's statistic from those series, for the 31 of 33
 patients that are fully printed (only one good-outcome patient is absent and one
-is printed truncated), reproduces the result:
-
-| Group | n (good / poor) | AUC |
-|---|---|---|
-| Mayo only | 8 (1 / 7) | 1.000 |
-| HUP only | 18 (15 / 3) | 0.844 |
-| Combined (26 fully recovered paper patients) | 26 (16 / 10) | 0.825 |
-
-At the paper's threshold (Δs = −0.0279), 13 of 16 good and 8 of 10 poor patients
-are classified correctly. The recovered per-patient values are in
+is printed truncated), reproduces the result: over the 26 fully recovered
+patients (16 good / 10 poor) the paper's statistic gives **AUC 0.825**, and at
+the paper's threshold (Δs = −0.0279) 13 of 16 good and 8 of 10 poor patients are
+classified correctly. The recovered per-patient values are in
 [`recovered_cohort_authors.csv`](recovered_cohort_authors.csv) (`ds` is the
 pre-to-ictal change; good outcome is `good`). The effect is driven mainly by the
-Mayo patients, whose single good-outcome case separates perfectly from seven
-poor-outcome cases; within HUP the separation is weaker (0.844).
+Mayo patients; within HUP alone the separation is weaker.
 
 ### Does not re-derive from the public cohort
 
 55 of the 58 public ds004100 patients have a usable seizure recording. The same
 statistic on this cohort does **not** separate outcomes:
 
-| Outcome split | Successful | AUC, window every 3 s (default) | AUC, every second (`--step 1`) |
-|---|---|---|---|
-| Engel I–II vs III–IV | 42 of 55 | 0.581 | 0.581 |
-| Engel I vs II–IV | 36 of 55 | 0.556 | 0.510 |
+| Outcome split | Successful | AUC |
+|---|---|---|
+| Engel I–II vs III–IV | 42 of 55 | 0.581 |
+| Engel I vs II–IV | 36 of 55 | 0.556 |
 
-By implant, for Engel I–II vs III–IV (default windows): ECoG 0.639 (20 patients),
-SEEG 0.538 (35 patients). On the 40 public patients *not* in the paper the
-paper's own statistic is at chance (≈0.57 overall, ≈0.49 for SEEG).
+On the 40 public patients *not* in the paper the paper's own statistic is at
+chance (≈0.57), and lower still on the mostly-SEEG implants that dominate the
+public cohort.
 
 The reasons are structural, not a coding difference — and they are a case study
 in patient selection:
@@ -123,43 +110,60 @@ patients that produce it are not openly available.
 
 ### Method notes
 
-Preprocessing per window follows the authors' published code
-(`ieeg-portal/EpiVR`, `akhambhati/Echobase`): common average reference, AR(1)
-prewhitening, 60 Hz notch, 5–115 Hz band, largest absolute normalized
-cross-correlation within the lag window. Recordings above 512 Hz are downsampled
-to about 512 Hz. Kini et al. compared the pre-ictal and ictal periods of each
-seizure; this script uses fixed 60-s windows around the onset.
+Our pipeline follows the authors' published preprocessing code
+(`ieeg-portal/EpiVR`, `akhambhati/Echobase`) step for step. One deliberate
+deviation: Kini et al. compared each seizure's pre-ictal and ictal periods, while
+this script uses fixed 60-s windows around the onset.
+
+### Replication
+
+- **Their code:** `ieeg-portal/EpiVR` — notebook `e01A. Connectivity Matrix as
+  feature.ipynb`, with helper library `akhambhati/Echobase`.
+- **Their data:** the synchronizability series the same repo released as
+  `data/e01A_broadband_CC.csv` (present before commit `21df54d`), plus the raw
+  recordings on iEEG.org and OpenNeuro.
+- **Our code:** `hup_synchronizability_auc.py` (and `run_sync_ds003029.py`).
+- **Match:** run on the authors' own released series, our scoring reproduces
+  their published AUC — **0.825** over the 26 recoverable patients (**0.84** on
+  HUP alone) against their **0.89**, as shown above. Where the public cohort
+  diverges, it is the patients that differ, not the code.
 
 ---
 
 ## 2. Fragility replication
 
-`neural_fragility.py` is a from-scratch implementation of Li et al.: in each
-0.5 s window the contacts are modelled as a linear dynamical system
-`x(t+1) = A x(t)`, and a channel's fragility is the smallest row perturbation of
-`A` that pushes an eigenvalue onto the unit circle (verified against a
-brute-force search to machine precision). Values are normalized per window so the
-most fragile channel is ~1.
+`neural_fragility.py` re-implements the neural fragility of Li et al. from
+scratch in Python. Li et al.'s headline is a **median AUC of 0.89**
+(0.88 ± 0.064 over tenfold cross-validation) for predicting **surgical
+outcome** — produced by a Random Forest trained on each patient's full fragility
+heatmap, over 91 patients at five centers. ds003029 is the public release of
+that cohort.
 
 ```
 DS003029_ROOT=/path/to/ds003029 python run_fragility_ds003029.py
 ```
 
-### Reproduces Li's localization claim on ds003029
+Run on ds003029, our fragility concentrates in the clinically annotated seizure
+onset zone (SOZ-vs-rest AUC **0.574 mean / 0.600 median**, n=30) — the signature
+the paper reports. But a simple outcome score (mean fragility inside the SOZ −
+outside) gives only **0.54**, nowhere near 0.89: the 0.89 comes from the trained
+Random Forest over the whole heatmap, fit to this particular set of patients, not
+from the biomarker alone.
 
-ds003029 **is** Li's authors'-own cohort. Per-patient SOZ-vs-rest fragility gives
-a localization AUC of **0.574 mean / 0.600 median** across 30 patients —
-consistent with the paper's modest ~0.6 SOZ localization. The biomarker carries
-real localizing information on its home cohort.
+### Replication
 
-### Outcome prediction is weak under a simple reimplementation
-
-Scoring each patient by (mean fragility inside the clinical SOZ − outside) gives
-an outcome AUC of only **0.54** on ds003029. Li's published outcome performance
-(~0.73) relies on a trained logistic model over per-seizure samples, not this
-simple contrast. The gap is the point: outcome performance lives in the
-**modelling layer** over the biomarker, not in the biomarker alone, and that
-layer was fit to this particular selection of patients.
+- **Their code:** archived at doi:10.34747/eagk-r33477 (a figure-reproduction
+  notebook including an example of fragility run on patient 01) and in the
+  authors' public GitHub repositories.
+- **Their data:** OpenNeuro ds003029 — the authors' own released cohort.
+- **Our code:** `neural_fragility.py` + `run_fragility_ds003029.py`, run on that
+  same ds003029.
+- **Match:** on the authors' own data our script reproduces their reported
+  signature (fragility elevated in the SOZ). We did **not** retrain their Random
+  Forest, so we neither reproduce nor dispute the 0.89 endpoint. A value-level
+  comparison of per-channel fragility against the authors' released patient-01
+  example is the one cross-check their public release does not expose as a
+  downloadable file.
 
 ---
 
@@ -173,7 +177,7 @@ across cohorts, but outcome prediction collapses to chance.
 | Measure \ cohort | Kini series (mostly private) | HUP (ds004100) | Li (ds003029) |
 |---|---|---|---|
 | Synchronizability drop | **0.83** (recovered series, n=26) | 0.56–0.58 (n=55) | 0.66 (n=31) |
-| Neural fragility | — | 0.45 outcome / 0.62 loc (n=55) | **0.73 reported / 0.54 outcome / 0.60 loc** |
+| Neural fragility | — | 0.45 outcome / 0.62 loc (n=55) | **0.89 reported / 0.54 outcome / 0.60 loc** |
 
 **Bold** marks each model on its authors' own cohort. The diagonal is where each
 model was tuned and reported; the off-diagonal is where it must work to be a
@@ -184,9 +188,11 @@ transportable biomarker.
 - **Fragility on the synchronizability cohort (ds004100 / HUP).** From-scratch on
   55 patients: the outcome AUC is **0.45** — at chance. Notably the SOZ/resected
   **localization** AUC is **0.62**, essentially identical to ds003029 (0.60):
-  fragility finds the epileptogenic zone about as well on both cohorts, but that
-  localization does not translate into outcome prediction without the trained
-  classifier of the original paper (`fragility_ds004100.csv`).
+  fragility finds the epileptogenic zone about as well on both cohorts. That the
+  localization lands in the same range on the new cohort also argues against a
+  data-loading bug — the same code produces sensible per-channel fragility here;
+  what does not transfer is the *outcome* separation, which needs the original
+  paper's trained Random Forest (`fragility_ds004100.csv`).
 
 ```
 DS004100_ROOT=/path/to/ds004100 python run_fragility_ds004100.py
@@ -205,8 +211,8 @@ error but a set of dependencies on which patients the cohort contains:
    cohort is a biased subsample.
 2. **Cohort composition.** The public cohorts are larger, more SEEG, and include
    more ablations than the original mostly-ECoG resection series.
-3. **Modelling layer.** Fragility's headline outcome AUC depends on a trained
-   classifier fit to its home cohort; the raw contrast is near chance elsewhere.
+3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
+   trained on its home cohort; the biomarker's raw contrast is near chance.
 4. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection) each move individual patients by more than the effect size.
 

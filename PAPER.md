@@ -15,7 +15,7 @@ generalizable predictors of epilepsy-surgery outcome:
 | Model | Reference | Published headline |
 |---|---|---|
 | Broadband **synchronizability** drop | Kini, Bernabei et al., *Brain* 2019 | AUC 0.89 |
-| **Neural fragility** | Li et al., *Nat. Neurosci.* 2021 | SOZ-localization ≈0.6; outcome ≈0.73 |
+| **Neural fragility** | Li et al., *Nat. Neurosci.* 2021 | surgical-outcome AUC 0.89 (median) |
 
 Each is reported as a measure that separates good from poor surgical outcomes.
 We re-derive each one with a transparent, dependency-free implementation and ask
@@ -43,7 +43,7 @@ fragility.
 | Measure \ cohort | Kini series (mostly private) | HUP (ds004100) | Li (ds003029) |
 |---|---|---|---|
 | Synchronizability drop | **0.83** (recovered series, n=26) | 0.56–0.58 (n=55) | 0.66 (n=31) |
-| Neural fragility | not computed‡ | 0.45 outcome / 0.62 loc (n=55)† | **0.73 reported / 0.54 outcome / 0.60 loc**§ |
+| Neural fragility | not computed‡ | 0.45 outcome / 0.62 loc (n=55)† | **0.89 reported / 0.54 outcome / 0.60 loc**§ |
 
 ‡ Fragility was not applied to Kini's private series (no access, and it is a
 different modelling task).
@@ -51,11 +51,13 @@ different modelling task).
 localization AUC 0.62. Localization on HUP is essentially the same as on ds003029
 (0.60) — fragility localizes the epileptogenic zone about equally on both cohorts
 — but the outcome score is at chance on HUP.
-§ ds003029 *is* Li's authors'-own cohort. Li report an outcome AUC ≈0.73 there;
-our independent from-scratch implementation reproduces the paper's *localization*
-claim (SOZ-vs-rest AUC 0.60, n=30) but, with a simple SOZ-minus-rest outcome
-score, only 0.54 for outcome — the published 0.73 depends on a trained classifier
-over the biomarker, not the biomarker alone.
+§ ds003029 *is* the public release of Li's authors'-own cohort. Li report a
+median outcome AUC of **0.89** there (tenfold-CV Random Forest over fragility
+heatmaps, 91 patients across five centers). Our from-scratch fragility reproduces
+the paper's reported SOZ signature (SOZ-vs-rest AUC 0.60, n=30) but, with a simple
+SOZ-minus-rest outcome score, gives only 0.54 for outcome — the published 0.89
+lives in the trained classifier and the selected cohort, not in the biomarker
+alone.
 
 The diagonal (home cohort) is where each model was tuned and reported; the
 off-diagonal is where it must work to be a biomarker. The informative split is
@@ -66,8 +68,8 @@ the authors' own cohort (0.56–0.66 vs 0.83).
 
 ## 1. Synchronizability (Kini / Bernabei 2019)
 
-The measure is `s = λ2 / λmax` of the Laplacian of the broadband
-cross-correlation network, and the feature is its drop from before to after
+The measure is the broadband network-synchronizability of the paper — one
+synchrony score per window — and the feature is its drop from before to after
 seizure onset (see the repository README for the full method and the detailed
 replication audit).
 
@@ -89,28 +91,32 @@ Scripts: `hup_synchronizability_auc.py`, `run_sync_ds003029.py`,
 
 ## 2. Neural fragility (Li 2021)
 
-`neural_fragility.py` is a from-scratch implementation: in each 0.5 s window the
-contacts are modelled as a linear dynamical system `x(t+1) = A x(t)`, and a
-channel's fragility is the smallest row perturbation of `A` that pushes an
-eigenvalue onto the unit circle (verified against a brute-force search to
-machine precision). Values are normalized per window so the most fragile channel
-is ~1.
+`neural_fragility.py` re-implements neural fragility from scratch in Python.
+Li et al.'s headline is a **median AUC of 0.89** (0.88 ± 0.064, tenfold
+cross-validation) for predicting **surgical outcome**, from a Random Forest
+trained on each patient's fragility heatmap over 91 patients at five centers
+(ds003029 is the public release of that cohort).
 
-- **Reproduces Li's localization claim on ds003029.** Per-patient SOZ-vs-rest
-  fragility gives a localization AUC of **0.574 mean / 0.600 median** across 30
-  patients — consistent with the paper's modest ~0.6 SOZ localization.
-- **Outcome prediction is weak under a simple reimplementation.** Scoring each
-  patient by (mean fragility inside the clinical SOZ − outside) gives an outcome
-  AUC of only **0.54** on ds003029. Li's published outcome performance (~0.73)
-  relies on a trained logistic model over per-seizure samples, not this simple
-  contrast; the gap illustrates how outcome performance depends on the modelling
-  layer, not only the biomarker.
+- **Localizes the SOZ on ds003029.** Per-patient SOZ-vs-rest fragility gives an
+  AUC of **0.574 mean / 0.600 median** across 30 patients — above chance,
+  reproducing the paper's reported signature that fragility concentrates in the
+  SOZ.
+- **The biomarker alone does not reach 0.89.** A simple outcome score (mean
+  fragility inside the clinical SOZ − outside) gives **0.54** on ds003029. The
+  published 0.89 comes from the trained Random Forest over the whole heatmap, fit
+  to this cohort — not from the biomarker alone; the gap is the modelling layer.
 - **Does not predict outcome on HUP.** From-scratch on ds004100 (n=55): the
   outcome AUC is **0.45** — at chance. Notably the SOZ/resected **localization**
   AUC is **0.62**, essentially identical to ds003029 (0.60): fragility finds the
   epileptogenic zone about as well on both cohorts, but that localization does not
-  translate into outcome prediction without the trained classifier of the
-  original paper (`fragility_ds004100.csv`).
+  translate into outcome prediction without the paper's trained classifier
+  (`fragility_ds004100.csv`).
+
+Replication: their code is archived at doi:10.34747/eagk-r33477 (figure
+notebook, incl. a patient-01 fragility example) and in the authors' GitHub; their
+data is OpenNeuro ds003029; our `run_fragility_ds003029.py` runs on that same
+data and reproduces the SOZ-elevation signature. We did not retrain their Random
+Forest, so the 0.89 endpoint is neither reproduced nor disputed here.
 
 Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
 `run_fragility_ds004100.py`.
@@ -127,9 +133,9 @@ methodological dependencies:
 2. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection, expert vs automatic marking) each move individual patients by more
    than the effect size.
-3. **Modelling layer.** Fragility's headline outcome AUC depends on a trained
-   classifier over the biomarker, not the biomarker alone; the raw contrast is
-   near chance.
+3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
+   trained over the biomarker heatmap, not the biomarker alone; the raw contrast
+   is near chance.
 4. **Cohort composition.** The public cohorts are larger, more SEEG, and include
    more ablations than the original mostly-ECoG resection series.
 
