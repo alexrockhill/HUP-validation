@@ -1,12 +1,12 @@
 # ieeg-virtual-resection-public
 
 Reproducibility study of iEEG "virtual-resection" outcome models on public data
-only. The write-up is **[`PAPER.md`](PAPER.md)** — *"Patient selection is
+only. The write-up is **[`PAPER.md`](PAPER.md)**: *"Patient selection is
 critical in virtual-resection planning."* Its thesis: two published biomarkers
 carry real **localizing** information on their authors' own cohorts, but their
 reported **outcome-prediction** performance does not transfer to independent
 public cohorts. The separation of good from poor outcomes turns out to depend on
-which patients are in the cohort — patient selection — not on the measure alone.
+which patients are in the cohort (patient selection), not on the measure alone.
 
 The two biomarkers studied can both be reimplemented faithfully from the signal,
 without any expert annotation step:
@@ -21,8 +21,8 @@ Each is evaluated on its authors' own cohort and on independent public cohorts
 Scripts (each takes a dataset root via `argv[1]` or a `DS004100_ROOT` /
 `DS003029_ROOT` env var; no non-public data or internal tooling is required):
 
-- `hup_synchronizability_auc.py`, `run_sync_ds003029.py` — synchronizability
-- `neural_fragility.py`, `run_fragility_ds003029.py`, `run_fragility_ds004100.py` — fragility
+- `hup_synchronizability_auc.py`, `run_sync_ds003029.py`: synchronizability
+- `neural_fragility.py`, `run_fragility_ds003029.py`, `run_fragility_ds004100.py`: fragility
 
 ```
 pip install numpy scipy pandas mne scikit-learn openpyxl
@@ -30,17 +30,17 @@ pip install numpy scipy pandas mne scikit-learn openpyxl
 
 The three sections below cover, in order: (1) replicating synchronizability,
 (2) replicating fragility, and (3) each model's failure to replicate on the
-other's dataset. Sections 1 and 2 each end with the replication provenance —
-the authors' own code, the authors' own data, our script, and how closely the
-two agree on that same data — because the whole argument collapses if the
+other's dataset. Sections 1 and 2 each end with the replication provenance
+(the authors' own code, the authors' own data, our script, and how closely the
+two agree on that same data), because the whole argument collapses if the
 re-implementation is simply wrong.
 
 ---
 
 ## 1. Synchronizability replication
 
-The measure is the broadband synchronizability of Kini, Bernabei et al. — a
-single network-synchrony score per 1-s window — and the feature is its drop from
+The measure is the broadband synchronizability of Kini, Bernabei et al. (a
+single network-synchrony score per 1-s window), and the feature is its drop from
 before to after the marked seizure onset. For each seizure recording the script
 takes the drop from the 60 s before onset to the 60 s after it, keeps the largest
 drop over a patient's first three seizure recordings, and scores that value
@@ -51,12 +51,12 @@ against outcome. No resection or seizure onset zone is used.
 The published headline is an AUC of 0.89 (95% CI 0.76–1.00) for the pre-ictal to
 ictal change in whole-network broadband synchronizability, one value per
 patient, with an in-sample threshold and no cross-validation. The cohort was 28
-patients — 20 from HUP and 8 from the Mayo Clinic, all ECoG, 27 resections and
+patients: 20 from HUP and 8 from the Mayo Clinic, all ECoG, 27 resections and
 one ablation; good outcome = Engel I / ILAE 1–2 (17 good, 11 poor).
 
 The authors released, per patient, the per-second synchronizability series their
 pipeline computes from the raw iEEG (`ieeg-portal/EpiVR`, notebook `e01A.
-Connectivity Matrix as feature.ipynb` and `data/e01A_broadband_CC.csv` —
+Connectivity Matrix as feature.ipynb` and `data/e01A_broadband_CC.csv`,
 recoverable from the repository history before commit `21df54d` "cleaning
 house"). Our re-implementation reproduces their result at **both** stages:
 
@@ -65,8 +65,8 @@ house"). Our re-implementation reproduces their result at **both** stages:
   values: across the 15 patients present in both their series and ds004100, our
   per-patient baseline synchronizability tracks theirs at Pearson **r = 0.73**
   with a mean absolute difference of **0.058** (the measure spans ~0.5–0.7). The
-  residual is the expected one — the public clips differ in baseline window and
-  retained contacts (see below) — not a difference in how the measure is
+  residual is the expected one: the public clips differ in baseline window and
+  retained contacts (see below), not a difference in how the measure is
   computed.
 - **Synchronizability → AUC.** Recomputing the paper's statistic directly from
   the authors' released series, over the 26 fully recovered patients (16 good /
@@ -92,12 +92,12 @@ On the 40 public patients *not* in the paper the paper's own statistic is at
 chance (≈0.57), and lower still on the mostly-SEEG implants that dominate the
 public cohort.
 
-The reasons are structural, not a coding difference — and they are a case study
+The reasons are structural, not a coding difference, and they are a case study
 in patient selection:
 
 1. **The poor-outcome patients are mostly not public.** Only 16 of the paper's
    28 patients are in ds004100, and only 2 of its 11 poor-outcome patients. The
-   eight Mayo patients — which carry most of the signal — are not in any open
+   eight Mayo patients, which carry most of the signal, are not in any open
    repository. They remain on the iEEG.org portal in a non-public tier.
 2. **A different onset marker.** The public recordings are aligned to the
    unequivocal onset; the paper aligned to the earliest electrographic change,
@@ -107,14 +107,14 @@ in patient selection:
    onset, so the paper's equal-length pre-ictal window cannot be built for the
    longer seizures.
 4. **Different and fewer seizures per patient,** and a small number of contacts
-   the paper kept that the public dataset marks bad — one such contact shifts a
+   the paper kept that the public dataset marks bad; one such contact shifts a
    patient's synchronizability by ~0.09, more than the effect being measured.
 5. **Updated outcomes.** Some patients' Engel scores changed with longer
    follow-up between the paper and the public release.
 
 The measure as published separates outcomes in the original mostly-ECoG,
-resection cohort — and that cohort's signal is reproducible from the authors'
-released series — but it does not generalize to the broader, mostly-SEEG public
+resection cohort (and that cohort's signal is reproducible from the authors'
+released series), but it does not generalize to the broader, mostly-SEEG public
 cohort, and the full 0.89 cannot be recomputed from open data because the
 patients that produce it are not openly available.
 
@@ -127,13 +127,13 @@ this script uses fixed 60-s windows around the onset.
 
 ### Replication
 
-- **Their code:** `ieeg-portal/EpiVR` — notebook `e01A. Connectivity Matrix as
+- **Their code:** `ieeg-portal/EpiVR`, notebook `e01A. Connectivity Matrix as
   feature.ipynb`, with helper library `akhambhati/Echobase`.
 - **Their data:** the synchronizability series the same repo released as
   `data/e01A_broadband_CC.csv` (present before commit `21df54d`), plus the raw
   recordings on iEEG.org and OpenNeuro.
 - **Our code:** `hup_synchronizability_auc.py` (and `run_sync_ds003029.py`).
-- **Match:** two stages, both against the authors' own output — our pipeline
+- **Match:** two stages, both against the authors' own output. Our pipeline
   computes synchronizability from the raw signal matching their released series
   (**r = 0.73**, n = 15 overlapping patients), and our scoring of that series
   reproduces their AUC (**0.825**). Where the public cohort diverges, it is the
@@ -146,7 +146,7 @@ this script uses fixed 60-s windows around the onset.
 `neural_fragility.py` re-implements the neural fragility of Li et al. from
 scratch in Python. Li et al.'s headline is a **median AUC of 0.89**
 (0.88 ± 0.064 over tenfold cross-validation) for predicting **surgical
-outcome** — produced by a Random Forest trained on each patient's full fragility
+outcome**, produced by a Random Forest trained on each patient's full fragility
 heatmap, over 91 patients at five centers. ds003029 is the public release of
 that cohort.
 
@@ -156,35 +156,35 @@ DS003029_ROOT=/path/to/ds003029 python run_fragility_ds003029.py
 
 Run on ds003029, fragility localizes the clinically annotated SOZ modestly
 (SOZ-vs-rest AUC **0.62**, n=30) but a simple outcome score (mean fragility
-inside the SOZ − outside) gives only **0.54** — the 0.89 comes from the trained
+inside the SOZ − outside) gives only **0.54**: the 0.89 comes from the trained
 Random Forest over the whole heatmap, not the biomarker alone.
 
 ### Replication
 
 ds003029 is the authors' own data, and `adam2392/fragility_in_ieeg` ships their
-own per-subject SOZ / non-SOZ fragility values — so the match can be made at the
+own per-subject SOZ / non-SOZ fragility values, so the match can be made at the
 value level, not just described.
 
 - **Their code / data:** `adam2392/fragility_in_ieeg` (interpretability
   derivatives; algorithm archived at doi:10.34747/eagk-r33477), on OpenNeuro
   ds003029.
 - **Our code:** `neural_fragility.py` + `run_fragility_ds003029.py`.
-- **Match — pt1 (the paper's exemplar).** The authors localize pt1's SOZ
+- **Match on pt1 (the paper's exemplar).** The authors localize pt1's SOZ
   near-perfectly (ratio ≈ 1.0 over its 4 seizures); ours gives **AUC 0.90**.
-- **Match — whole cohort.** The authors' own fragility, as a simple SOZ-vs-SOZC
+- **Match on the whole cohort.** The authors' own fragility, as a simple SOZ-vs-SOZC
   localizer, is only **0.56** across their 89 subjects (*not* 0.89). Ours gives
-  **0.62** on the ds003029 subjects — bracketing the authors' value. The 0.89 is
+  **0.62** on the ds003029 subjects, bracketing the authors' value. The 0.89 is
   the Random Forest over the full heatmap; the biomarker as a simple localizer is
   modest for everyone, which is exactly what both implementations show.
 
 ---
 
-## 3. Failure to replicate on public cohorts — own, extended, and each other's
+## 3. Failure to replicate on public cohorts: own, extended, and each other's
 
 The published numbers are home-cohort results (synchronizability 0.825 on the
 authors' series, §1; fragility's 0.89 from the Random Forest, §2). On public data
-— the ECoG resection patients that overlap the original cohorts, the full HUP
-release, and the Li cohort — **outcome** separation is a different story:
+(the ECoG resection patients that overlap the original cohorts, the full HUP
+release, and the Li cohort), **outcome** separation is a different story:
 
 | Measure \ cohort | ECoG resection (Kini∩public, n=20) | HUP all (ds004100, n=55) | Li (ds003029, n=30) |
 |---|---|---|---|
@@ -198,14 +198,14 @@ synchronizability, Li for fragility) and on the **other's**.
 The pattern is the thesis: **on the ECoG resection cohort both methods were built
 for, outcome prediction is above chance (0.64, 0.73); broaden to the full,
 mostly-SEEG, more-ablation public cohort and it collapses toward chance
-(0.57, 0.37).** Patient selection — not the measure — carries the performance.
+(0.57, 0.37).** Patient selection, not the measure, carries the performance.
 
 ### Localization holds up; outcome does not
 
 Fragility *localizes* the SOZ modestly but consistently across cohorts (ds004100
 **0.69**, ds003029 **0.62**), in line with the authors' **own** simple
 SOZ-vs-SOZC localization (**0.56**, computed from their released per-subject
-fragility — *not* 0.89). So the measure is implemented faithfully and finds the
+fragility, *not* 0.89). So the measure is implemented faithfully and finds the
 epileptogenic zone about as well everywhere; what fails to transfer off the ECoG
 resection cohort is **outcome** prediction, which in the paper needs the trained
 Random Forest.
@@ -229,11 +229,11 @@ DS003029_ROOT=/path/to/ds003029 python run_sync_ds003029.py
 
 Across both biomarkers the same shape appears: **a strong outcome result on the
 cohort where the method was developed, and a weak-to-moderate result everywhere
-else** — even though localization holds up. The causes are not a single coding
+else**, even though localization holds up. The causes are not a single coding
 error but a set of dependencies on which patients the cohort contains:
 
 1. **Non-public signal.** For synchronizability, most poor-outcome and all Mayo
-   patients — which carry the effect — are not openly available, so the public
+   patients, which carry the effect, are not openly available, so the public
    cohort is a biased subsample.
 2. **Cohort composition.** The public cohorts are larger, more SEEG, and include
    more ablations than the original mostly-ECoG resection series.
@@ -242,7 +242,7 @@ error but a set of dependencies on which patients the cohort contains:
 4. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection) each move individual patients by more than the effect size.
 
-None of this shows the biomarkers are meaningless — each carries real localizing
+None of this shows the biomarkers are meaningless; each carries real localizing
 information on its home cohort. It shows that the **published outcome
 performance is not a transportable property of the measure**: it is a property of
 the selected cohort. For virtual-resection planning, patient selection is

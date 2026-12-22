@@ -1,4 +1,4 @@
-# SCRATCH — automated Abdallah-feature exploration (not part of the paper)
+# SCRATCH: automated Abdallah-feature exploration (not part of the paper)
 
 **This is scratch, not a result.** It is deliberately not linked from `PAPER.md`
 or the main `README.md`.
@@ -20,7 +20,7 @@ Automated results (for the record only):
 | Cohort | target zone | n | AUC | paper |
 |---|---|---|---|---|
 | HUP (ds004100) | resected | 54 | 0.60 | 0.78 |
-| Li (ds003029) | clinical SOZ | 34 | 0.68 | — |
+| Li (ds003029) | clinical SOZ | 34 | 0.68 | n/a |
 
 The direction matches (successful patients have higher feature-vs-target
 overlap), but the magnitude is well below the paper's expert-marked 0.78. The gap

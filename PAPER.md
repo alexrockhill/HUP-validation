@@ -1,6 +1,6 @@
 # Patient selection is critical in virtual-resection planning
 
-**Draft — reproducibility study. All numbers below are produced by the scripts in
+**Draft: reproducibility study. All numbers below are produced by the scripts in
 this repository from publicly available data (OpenNeuro
 [ds004100](https://openneuro.org/datasets/ds004100) "HUP" and
 [ds003029](https://openneuro.org/datasets/ds003029) "Li"). No non-public data are
@@ -9,7 +9,7 @@ used.**
 ## Summary
 
 Two intracranial-EEG (iEEG) biomarkers that can be reimplemented faithfully from
-the signal — without any expert annotation step — have been published as strong,
+the signal (without any expert annotation step) have been published as strong,
 generalizable predictors of epilepsy-surgery outcome:
 
 | Model | Reference | Published headline |
@@ -20,16 +20,16 @@ generalizable predictors of epilepsy-surgery outcome:
 Each is reported as a measure that separates good from poor surgical outcomes.
 We re-derive each one with a transparent, dependency-free implementation and ask
 two questions: (1) does the effect reproduce on the authors' *own* cohort, and
-(2) does it transfer to an *independent* public cohort — including the dataset of
+(2) does it transfer to an *independent* public cohort, including the dataset of
 the other model? The pattern is consistent: the home-cohort effect is real, but
 it attenuates toward chance on independent public data, and neither measure
 transfers cleanly across cohorts. The measures still *localize* the epileptogenic
 zone across cohorts; what fails to transfer is *outcome separation*, and it fails
-because it depends on which patients the cohort contains — patient selection — not
+because it depends on which patients the cohort contains (patient selection), not
 on the measure alone.
 
-(An annotation-based model — the visual gamma × preictal spike feature of
-Abdallah et al., *Ann. Neurol.* 2025 — requires expert spike marking and so
+(An annotation-based model, the visual gamma × preictal spike feature of
+Abdallah et al., *Ann. Neurol.* 2025, requires expert spike marking and so
 cannot be reimplemented faithfully here; it is deliberately left out of this
 study.)
 
@@ -50,19 +50,19 @@ synchronizability, Li for fragility) and on the other's. The pattern is the
 thesis: **on the ECoG resection cohort both methods were built for, outcome
 prediction is above chance (0.64, 0.73); broadening to the full, mostly-SEEG,
 more-ablation public cohort collapses it toward chance (0.57, 0.37).** Patient
-selection — not the measure — carries the performance.
+selection, not the measure, carries the performance.
 
 Localization is a separate story and holds up: fragility localizes the SOZ
 modestly but consistently (ds004100 0.69, ds003029 0.62), in line with the
 authors' *own* simple SOZ-vs-SOZC localization (0.56, computed from their
-released per-subject fragility — not 0.89). The measure is implemented faithfully
+released per-subject fragility, not 0.89). The measure is implemented faithfully
 (validated below); what fails to transfer off the ECoG resection cohort is
 *outcome* prediction.
 
 ## 1. Synchronizability (Kini / Bernabei 2019)
 
-The measure is the broadband network-synchronizability of the paper — one
-synchrony score per window — and the feature is its drop from before to after
+The measure is the broadband network-synchronizability of the paper (one
+synchrony score per window), and the feature is its drop from before to after
 seizure onset (see the repository README for the full method and the detailed
 replication audit).
 
@@ -79,7 +79,7 @@ replication audit).
   and the public recordings differ in onset marker, pre-ictal window length, and
   retained contacts (README §Replication status).
 - **Cross-dataset.** Applied unchanged to the Li fragility cohort (ds003029) it
-  gives **0.66** — above chance, below the home-cohort value.
+  gives **0.66**, above chance but below the home-cohort value.
 
 Scripts: `hup_synchronizability_auc.py`, `run_sync_ds003029.py`,
 `recovered_cohort_authors.csv`.
@@ -101,9 +101,9 @@ level:
 - **Validated cohort-wide.** The authors' own fragility, as a simple SOZ-vs-SOZC
   localizer, is only **0.56** across their 89 subjects (not 0.89); ours gives
   **0.62** on ds003029, bracketing it. Both show the biomarker is a modest
-  localizer — the 0.89 is the Random Forest over the heatmap.
+  localizer; the 0.89 is the Random Forest over the heatmap.
 - **Outcome.** A simple SOZ-minus-rest outcome score gives **0.54** on ds003029
-  and **0.37** on the full HUP cohort — at chance — but **0.73** on the ECoG
+  and **0.37** on the full HUP cohort (at chance) but **0.73** on the ECoG
   resection subset of HUP (the matrix above): outcome prediction depends on which
   patients are in the cohort, not on the biomarker alone.
 
@@ -118,7 +118,7 @@ The causes are not a single coding error but a set of structural and
 methodological dependencies:
 
 1. **Non-public signal.** For synchronizability, most poor-outcome and all Mayo
-   patients — which carry the effect — are not openly available.
+   patients, which carry the effect, are not openly available.
 2. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection, expert vs automatic marking) each move individual patients by more
    than the effect size.
@@ -128,7 +128,7 @@ methodological dependencies:
 4. **Cohort composition.** The public cohorts are larger, more SEEG, and include
    more ablations than the original mostly-ECoG resection series.
 
-None of this shows the biomarkers are meaningless — each carries real
+None of this shows the biomarkers are meaningless; each carries real
 localizing information on its home cohort. It shows that the **published outcome
 performance is not a transportable property of the measure; it is a property of
 the selected cohort.** For virtual-resection planning, patient selection is
