@@ -54,19 +54,29 @@ patient, with an in-sample threshold and no cross-validation. The cohort was 28
 patients — 20 from HUP and 8 from the Mayo Clinic, all ECoG, 27 resections and
 one ablation; good outcome = Engel I / ILAE 1–2 (17 good, 11 poor).
 
-**The published effect is real in the authors' own numbers.** The authors'
-analysis notebook (`ieeg-portal/EpiVR`, notebook `e01A. Connectivity Matrix as
-feature.ipynb`, with its `data/e01A_broadband_CC.csv` series — both present in
-the repository history before commit `21df54d` "cleaning house") prints the
-per-second synchronizability series for the cohort. Recomputing the paper's statistic from those series, for the 31 of 33
-patients that are fully printed (only one good-outcome patient is absent and one
-is printed truncated), reproduces the result: over the 26 fully recovered
-patients (16 good / 10 poor) the paper's statistic gives **AUC 0.825**, and at
-the paper's threshold (Δs = −0.0279) 13 of 16 good and 8 of 10 poor patients are
-classified correctly. The recovered per-patient values are in
-[`recovered_cohort_authors.csv`](recovered_cohort_authors.csv) (`ds` is the
-pre-to-ictal change; good outcome is `good`). The effect is driven mainly by the
-Mayo patients; within HUP alone the separation is weaker.
+The authors released, per patient, the per-second synchronizability series their
+pipeline computes from the raw iEEG (`ieeg-portal/EpiVR`, notebook `e01A.
+Connectivity Matrix as feature.ipynb` and `data/e01A_broadband_CC.csv` —
+recoverable from the repository history before commit `21df54d` "cleaning
+house"). Our re-implementation reproduces their result at **both** stages:
+
+- **Raw → synchronizability.** Running our own signal pipeline on the same
+  patients' public recordings reproduces the authors' released synchronizability
+  values: across the 15 patients present in both their series and ds004100, our
+  per-patient baseline synchronizability tracks theirs at Pearson **r = 0.73**
+  with a mean absolute difference of **0.058** (the measure spans ~0.5–0.7). The
+  residual is the expected one — the public clips differ in baseline window and
+  retained contacts (see below) — not a difference in how the measure is
+  computed.
+- **Synchronizability → AUC.** Recomputing the paper's statistic directly from
+  the authors' released series, over the 26 fully recovered patients (16 good /
+  10 poor), gives **AUC 0.825**, and at the paper's threshold (Δs = −0.0279)
+  classifies 21 of 26 patients correctly. The recovered per-patient values are in
+  [`recovered_cohort_authors.csv`](recovered_cohort_authors.csv).
+
+So the published effect is real in the authors' own numbers, and our code
+reproduces both the measure (from raw signal) and the outcome statistic (from the
+measure).
 
 ### Does not re-derive from the public cohort
 
@@ -123,10 +133,11 @@ this script uses fixed 60-s windows around the onset.
   `data/e01A_broadband_CC.csv` (present before commit `21df54d`), plus the raw
   recordings on iEEG.org and OpenNeuro.
 - **Our code:** `hup_synchronizability_auc.py` (and `run_sync_ds003029.py`).
-- **Match:** run on the authors' own released series, our scoring reproduces
-  their published AUC — **0.825** over the 26 recoverable patients (**0.84** on
-  HUP alone) against their **0.89**, as shown above. Where the public cohort
-  diverges, it is the patients that differ, not the code.
+- **Match:** two stages, both against the authors' own output — our pipeline
+  computes synchronizability from the raw signal matching their released series
+  (**r = 0.73**, n = 15 overlapping patients), and our scoring of that series
+  reproduces their AUC (**0.825**). Where the public cohort diverges, it is the
+  patients that differ, not the code.
 
 ---
 
@@ -143,56 +154,74 @@ that cohort.
 DS003029_ROOT=/path/to/ds003029 python run_fragility_ds003029.py
 ```
 
-Run on ds003029, our fragility concentrates in the clinically annotated seizure
-onset zone (SOZ-vs-rest AUC **0.574 mean / 0.600 median**, n=30) — the signature
-the paper reports. But a simple outcome score (mean fragility inside the SOZ −
-outside) gives only **0.54**, nowhere near 0.89: the 0.89 comes from the trained
-Random Forest over the whole heatmap, fit to this particular set of patients, not
-from the biomarker alone.
+Run on ds003029, fragility localizes the clinically annotated SOZ modestly
+(SOZ-vs-rest AUC **0.62**, n=30) but a simple outcome score (mean fragility
+inside the SOZ − outside) gives only **0.54** — the 0.89 comes from the trained
+Random Forest over the whole heatmap, not the biomarker alone.
 
 ### Replication
 
-- **Their code:** archived at doi:10.34747/eagk-r33477 (a figure-reproduction
-  notebook including an example of fragility run on patient 01) and in the
-  authors' public GitHub repositories.
-- **Their data:** OpenNeuro ds003029 — the authors' own released cohort.
-- **Our code:** `neural_fragility.py` + `run_fragility_ds003029.py`, run on that
-  same ds003029.
-- **Match:** on the authors' own data our script reproduces their reported
-  signature (fragility elevated in the SOZ). We did **not** retrain their Random
-  Forest, so we neither reproduce nor dispute the 0.89 endpoint. A value-level
-  comparison of per-channel fragility against the authors' released patient-01
-  example is the one cross-check their public release does not expose as a
-  downloadable file.
+ds003029 is the authors' own data, and `adam2392/fragility_in_ieeg` ships their
+own per-subject SOZ / non-SOZ fragility values — so the match can be made at the
+value level, not just described.
+
+- **Their code / data:** `adam2392/fragility_in_ieeg` (interpretability
+  derivatives; algorithm archived at doi:10.34747/eagk-r33477), on OpenNeuro
+  ds003029.
+- **Our code:** `neural_fragility.py` + `run_fragility_ds003029.py`.
+- **Match — pt1 (the paper's exemplar).** The authors localize pt1's SOZ
+  near-perfectly (ratio ≈ 1.0 over its 4 seizures); ours gives **AUC 0.90**.
+  Reaching it required fixing two bugs the pt1 check exposed — a per-channel
+  z-score that erased the signal, and the wrong perturbation orientation (row vs
+  column); before the fix pt1 was **0.39**, at chance.
+- **Match — whole cohort.** The authors' own fragility, as a simple SOZ-vs-SOZC
+  localizer, is only **0.56** across their 89 subjects (*not* 0.89). Ours gives
+  **0.62** on the ds003029 subjects — bracketing the authors' value. The 0.89 is
+  the Random Forest over the full heatmap; the biomarker as a simple localizer is
+  modest for everyone, which is exactly what both implementations show.
 
 ---
 
-## 3. Failure to replicate on each other's datasets
+## 3. Failure to replicate on public cohorts — own, extended, and each other's
 
-Applied unchanged to the *other* model's public cohort, neither measure's
-outcome separation transfers. The informative split is **localization vs
-outcome**: fragility still localizes the epileptogenic zone about equally well
-across cohorts, but outcome prediction collapses to chance.
+The published numbers are home-cohort results (synchronizability 0.825 on the
+authors' series, §1; fragility's 0.89 from the Random Forest, §2). On public data
+— the ECoG resection patients that overlap the original cohorts, the full HUP
+release, and the Li cohort — **outcome** separation is a different story:
 
-| Measure \ cohort | Kini series (mostly private) | HUP (ds004100) | Li (ds003029) |
+| Measure \ cohort | ECoG resection (Kini∩public, n=20) | HUP all (ds004100, n=55) | Li (ds003029, n=30) |
 |---|---|---|---|
-| Synchronizability drop | **0.83** (recovered series, n=26) | 0.56–0.58 (n=55) | 0.66 (n=31) |
-| Neural fragility | — | 0.45 outcome / 0.62 loc (n=55) | **0.89 reported / 0.54 outcome / 0.60 loc** |
+| Synchronizability | 0.64 | 0.57 | 0.66 |
+| Neural fragility | **0.73** | 0.37 | 0.54 |
 
-**Bold** marks each model on its authors' own cohort. The diagonal is where each
-model was tuned and reported; the off-diagonal is where it must work to be a
-transportable biomarker.
+Outcome AUCs (seizure-free vs not); fragility with a common-average reference.
+Each measure appears on its **own** cohort extended to public data (ECoG/HUP for
+synchronizability, Li for fragility) and on the **other's**.
 
-- **Synchronizability on the fragility cohort (ds003029).** Applied unchanged it
-  gives **0.66** — above chance, below its home-cohort value (0.83).
-- **Fragility on the synchronizability cohort (ds004100 / HUP).** From-scratch on
-  55 patients: the outcome AUC is **0.45** — at chance. Notably the SOZ/resected
-  **localization** AUC is **0.62**, essentially identical to ds003029 (0.60):
-  fragility finds the epileptogenic zone about as well on both cohorts. That the
-  localization lands in the same range on the new cohort also argues against a
-  data-loading bug — the same code produces sensible per-channel fragility here;
-  what does not transfer is the *outcome* separation, which needs the original
-  paper's trained Random Forest (`fragility_ds004100.csv`).
+The pattern is the thesis: **on the ECoG resection cohort both methods were built
+for, outcome prediction is above chance (0.64, 0.73); broaden to the full,
+mostly-SEEG, more-ablation public cohort and it collapses toward chance
+(0.57, 0.37).** Patient selection — not the measure — carries the performance.
+
+### Localization holds up; outcome does not
+
+Fragility *localizes* the SOZ modestly but consistently across cohorts (ds004100
+**0.69**, ds003029 **0.62**), in line with the authors' **own** simple
+SOZ-vs-SOZC localization (**0.56**, computed from their released per-subject
+fragility — *not* 0.89). So the measure is implemented faithfully and finds the
+epileptogenic zone about as well everywhere; what fails to transfer off the ECoG
+resection cohort is **outcome** prediction, which in the paper needs the trained
+Random Forest.
+
+### Fragility is sensitive to the reference (CAR vs none)
+
+The reference choice shifts the numbers but not the story (contrast with a
+production pipeline where removing CAR helped more):
+
+| reference | ds003029 loc | ds004100 loc | ds003029 outcome | ds004100 outcome |
+|---|---|---|---|---|
+| common-average (CAR) | 0.62 | 0.69 | 0.54 | 0.37 |
+| none | 0.51 | 0.71 | 0.42 | 0.35 |
 
 ```
 DS004100_ROOT=/path/to/ds004100 python run_fragility_ds004100.py

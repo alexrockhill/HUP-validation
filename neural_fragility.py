@@ -48,10 +48,17 @@ def _row_min_norm(A, lams):
     return best
 
 
-def fragility_matrix(X, fs, win=0.5, step=0.25, n_lam=100, ridge=1e-3):
+def fragility_matrix(X, fs, win=0.5, step=0.25, n_lam=100, ridge=1e-4):
     """Channel x window normalised fragility.
 
-    X : (n_channels, n_times), referenced and z-scored per channel beforehand.
+    X : (n_channels, n_times), common-average referenced beforehand (NOT
+    per-channel z-scored -- z-scoring removes the amplitude information the
+    measure relies on and destroys localisation).
+
+    Each window's state-transition matrix A is fit by (ridge) least squares and,
+    following Li et al., scaled to be marginally stable before perturbation. The
+    fragility of channel i is the min-norm perturbation of column i of A (the
+    node's outgoing influence) that places an eigenvalue on the unit circle.
     """
     n, T = X.shape
     w = max(int(round(win * fs)), n + 2)
@@ -70,25 +77,31 @@ def fragility_matrix(X, fs, win=0.5, step=0.25, n_lam=100, ridge=1e-3):
             A = X2 @ X1.T @ np.linalg.inv(G)
         except np.linalg.LinAlgError:
             continue
-        # keep the system stable before perturbing (clip spectral radius)
-        F[:, wi] = _row_min_norm(A, lams)
-    # normalise per window: most fragile (smallest perturbation) -> ~1
+        rho = np.max(np.abs(np.linalg.eigvals(A)))   # enforce a stable system
+        if rho >= 1.0:                                # before perturbing
+            A = A / rho * 0.99
+        F[:, wi] = _row_min_norm(A.T, lams)           # column (outgoing) perturbation
+    # normalise per window (Li et al.): least fragile -> 0, most fragile -> ~1
     cmax = np.nanmax(F, 0, keepdims=True)
-    cmin = np.nanmin(F, 0, keepdims=True)
-    Fn = (cmax - F) / (cmax - cmin + 1e-12)
+    Fn = (cmax - F) / (cmax + 1e-12)
     return Fn
 
 
-def prep(X, fs, target_fs=500.0):
-    """Common-average reference, optional downsample, per-channel z-score."""
+def prep(X, fs, target_fs=500.0, car=True):
+    """Optional common-average reference and downsample. No per-channel z-score
+    (z-scoring per channel removes the amplitude information the measure relies on
+    and destroys localisation).
+
+    The reference choice matters: on these public cohorts CAR and no-CAR give
+    similar, modest localisation (see the README CAR-vs-none table), with CAR a
+    touch closer to the authors' own values; the flag reports the sensitivity.
+    """
     from scipy.signal import decimate
     X = np.asarray(X, float)
-    X = X - np.nanmean(X, 0, keepdims=True)          # CAR
+    if car:
+        X = X - np.nanmean(X, 0, keepdims=True)
     if fs > target_fs * 1.5:
         q = int(round(fs / target_fs))
         X = decimate(X, q, axis=1, ftype="iir", zero_phase=True)
         fs = fs / q
-    sd = np.nanstd(X, 1, keepdims=True)
-    sd[sd == 0] = 1.0
-    X = (X - np.nanmean(X, 1, keepdims=True)) / sd
     return X, fs

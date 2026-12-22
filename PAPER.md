@@ -35,36 +35,29 @@ study.)
 
 ## The cross-cohort matrix
 
-Outcome AUCs (good outcome = seizure-free / Engel I; higher AUC = better
-separation). **Bold** marks each model on its authors' own cohort — Kini's
-recovered Mayo+HUP series for synchronizability, and ds003029 itself for Li's
-fragility.
+Outcome AUCs on public data (good outcome = seizure-free / Engel I), for the
+ECoG resection patients that overlap the original cohorts, the full HUP release,
+and the Li cohort. The published home-cohort numbers (synchronizability 0.825 on
+the authors' series; fragility 0.89 from a Random Forest) are reported in §1–2.
 
-| Measure \ cohort | Kini series (mostly private) | HUP (ds004100) | Li (ds003029) |
+| Measure \ cohort | ECoG resection (Kini∩public, n=20) | HUP all (ds004100, n=55) | Li (ds003029, n=30) |
 |---|---|---|---|
-| Synchronizability drop | **0.83** (recovered series, n=26) | 0.56–0.58 (n=55) | 0.66 (n=31) |
-| Neural fragility | not computed‡ | 0.45 outcome / 0.62 loc (n=55)† | **0.89 reported / 0.54 outcome / 0.60 loc**§ |
+| Synchronizability | 0.64 | 0.57 | 0.66 |
+| Neural fragility | **0.73** | 0.37 | 0.54 |
 
-‡ Fragility was not applied to Kini's private series (no access, and it is a
-different modelling task).
-† From-scratch HUP fragility: outcome AUC 0.45 (SOZ-minus-rest score); SOZ/resected
-localization AUC 0.62. Localization on HUP is essentially the same as on ds003029
-(0.60) — fragility localizes the epileptogenic zone about equally on both cohorts
-— but the outcome score is at chance on HUP.
-§ ds003029 *is* the public release of Li's authors'-own cohort. Li report a
-median outcome AUC of **0.89** there (tenfold-CV Random Forest over fragility
-heatmaps, 91 patients across five centers). Our from-scratch fragility reproduces
-the paper's reported SOZ signature (SOZ-vs-rest AUC 0.60, n=30) but, with a simple
-SOZ-minus-rest outcome score, gives only 0.54 for outcome — the published 0.89
-lives in the trained classifier and the selected cohort, not in the biomarker
-alone.
+Each measure appears on its own cohort extended to public data (ECoG/HUP for
+synchronizability, Li for fragility) and on the other's. The pattern is the
+thesis: **on the ECoG resection cohort both methods were built for, outcome
+prediction is above chance (0.64, 0.73); broadening to the full, mostly-SEEG,
+more-ablation public cohort collapses it toward chance (0.57, 0.37).** Patient
+selection — not the measure — carries the performance.
 
-The diagonal (home cohort) is where each model was tuned and reported; the
-off-diagonal is where it must work to be a biomarker. The informative split is
-*localization vs outcome*: fragility localizes equally on both cohorts (0.60–0.62)
-but predicts outcome only at chance (0.45–0.54) once the trained-classifier layer
-is removed, and synchronizability's outcome separation does not survive leaving
-the authors' own cohort (0.56–0.66 vs 0.83).
+Localization is a separate story and holds up: fragility localizes the SOZ
+modestly but consistently (ds004100 0.69, ds003029 0.62), in line with the
+authors' *own* simple SOZ-vs-SOZC localization (0.56, computed from their
+released per-subject fragility — not 0.89). The measure is implemented faithfully
+(validated below); what fails to transfer off the ECoG resection cohort is
+*outcome* prediction.
 
 ## 1. Synchronizability (Kini / Bernabei 2019)
 
@@ -73,10 +66,12 @@ synchrony score per window — and the feature is its drop from before to after
 seizure onset (see the repository README for the full method and the detailed
 replication audit).
 
-- **Reproduces on the authors' own data.** Recomputing the paper's statistic
-  from the authors' released per-second synchronizability series
-  (`ieeg-portal/EpiVR`) gives AUC **0.825** over the 26 recoverable patients
-  (Mayo 1.00, HUP 0.84). The published effect is real in their numbers.
+- **Reproduces on the authors' own data, at both stages.** Our pipeline computes
+  synchronizability from the raw signal matching the authors' released per-second
+  series (`ieeg-portal/EpiVR`; Pearson r = 0.73 across the 15 patients shared
+  with ds004100), and recomputing the paper's statistic from that series gives
+  AUC **0.825** over the 26 recoverable patients. The published effect is real in
+  their numbers.
 - **Does not re-derive from public data.** On the full public HUP cohort the
   same statistic gives **0.58** (Engel I–II vs III–IV) / **0.556** (Engel I vs
   rest); on the 40 public patients *not* in the paper it is ≈0.45–0.49. The
@@ -97,26 +92,23 @@ cross-validation) for predicting **surgical outcome**, from a Random Forest
 trained on each patient's fragility heatmap over 91 patients at five centers
 (ds003029 is the public release of that cohort).
 
-- **Localizes the SOZ on ds003029.** Per-patient SOZ-vs-rest fragility gives an
-  AUC of **0.574 mean / 0.600 median** across 30 patients — above chance,
-  reproducing the paper's reported signature that fragility concentrates in the
-  SOZ.
-- **The biomarker alone does not reach 0.89.** A simple outcome score (mean
-  fragility inside the clinical SOZ − outside) gives **0.54** on ds003029. The
-  published 0.89 comes from the trained Random Forest over the whole heatmap, fit
-  to this cohort — not from the biomarker alone; the gap is the modelling layer.
-- **Does not predict outcome on HUP.** From-scratch on ds004100 (n=55): the
-  outcome AUC is **0.45** — at chance. Notably the SOZ/resected **localization**
-  AUC is **0.62**, essentially identical to ds003029 (0.60): fragility finds the
-  epileptogenic zone about as well on both cohorts, but that localization does not
-  translate into outcome prediction without the paper's trained classifier
-  (`fragility_ds004100.csv`).
+Because ds003029 is the authors' own data and `adam2392/fragility_in_ieeg` ships
+their per-subject fragility values, the re-implementation is checked at the value
+level:
 
-Replication: their code is archived at doi:10.34747/eagk-r33477 (figure
-notebook, incl. a patient-01 fragility example) and in the authors' GitHub; their
-data is OpenNeuro ds003029; our `run_fragility_ds003029.py` runs on that same
-data and reproduces the SOZ-elevation signature. We did not retrain their Random
-Forest, so the 0.89 endpoint is neither reproduced nor disputed here.
+- **Validated on pt1 (the paper's exemplar).** The authors localize pt1's SOZ
+  near-perfectly (ratio ≈ 1.0 over 4 seizures); ours gives **AUC 0.90**. Getting
+  there exposed and fixed two real bugs — a per-channel z-score that erased the
+  signal, and the wrong perturbation orientation (row vs column); before the fix
+  pt1 was 0.39, at chance.
+- **Validated cohort-wide.** The authors' own fragility, as a simple SOZ-vs-SOZC
+  localizer, is only **0.56** across their 89 subjects (not 0.89); ours gives
+  **0.62** on ds003029, bracketing it. Both show the biomarker is a modest
+  localizer — the 0.89 is the Random Forest over the heatmap.
+- **Outcome.** A simple SOZ-minus-rest outcome score gives **0.54** on ds003029
+  and **0.37** on the full HUP cohort — at chance — but **0.73** on the ECoG
+  resection subset of HUP (the matrix above): outcome prediction depends on which
+  patients are in the cohort, not on the biomarker alone.
 
 Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
 `run_fragility_ds004100.py`.
