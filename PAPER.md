@@ -1,4 +1,4 @@
-# Crisis in replication of iEEG virtual-resection outcome models
+# Patient selection is critical in virtual-resection planning
 
 **Draft — reproducibility study. All numbers below are produced by the scripts in
 this repository from publicly available data (OpenNeuro
@@ -23,7 +23,10 @@ two questions: (1) does the effect reproduce on the authors' *own* cohort, and
 (2) does it transfer to an *independent* public cohort — including the dataset of
 the other model? The pattern is consistent: the home-cohort effect is real, but
 it attenuates toward chance on independent public data, and neither measure
-transfers cleanly across cohorts.
+transfers cleanly across cohorts. The measures still *localize* the epileptogenic
+zone across cohorts; what fails to transfer is *outcome separation*, and it fails
+because it depends on which patients the cohort contains — patient selection — not
+on the measure alone.
 
 (An annotation-based model — the visual gamma × preictal spike feature of
 Abdallah et al., *Ann. Neurol.* 2025 — requires expert spike marking and so
@@ -131,11 +134,12 @@ methodological dependencies:
    more ablations than the original mostly-ECoG resection series.
 
 None of this shows the biomarkers are meaningless — each carries real
-localizing information on its home cohort. It shows that the **published
-performance is not a transportable property of the measure**, and that claims of
-generalizable outcome prediction are not currently supported by independent
-public data. Reporting these models as validated surgical predictors is
-premature.
+localizing information on its home cohort. It shows that the **published outcome
+performance is not a transportable property of the measure; it is a property of
+the selected cohort.** For virtual-resection planning, patient selection is
+therefore the critical variable: claims of generalizable outcome prediction are
+not currently supported by independent public data, and reporting these models
+as validated surgical predictors is premature.
 
 ## Reproducing
 
