@@ -202,13 +202,22 @@ mostly-SEEG, more-ablation public cohort and it collapses toward chance
 
 ### Localization holds up; outcome does not
 
-Fragility *localizes* the SOZ modestly but consistently across cohorts (ds004100
-**0.69**, ds003029 **0.62**), in line with the authors' **own** simple
-SOZ-vs-SOZC localization (**0.56**, computed from their released per-subject
-fragility, *not* 0.89). So the measure is implemented faithfully and finds the
-epileptogenic zone about as well everywhere; what fails to transfer off the ECoG
-resection cohort is **outcome** prediction, which in the paper needs the trained
-Random Forest.
+Fragility *localizes* the clinically annotated zone modestly but consistently,
+and tracks the seizure-onset zone (SOZ) somewhat better than the tissue actually
+resected (the treated zone, TZ):
+
+| Localization target | HUP ECoG resection (n=20) | HUP full (n=55) | Li ds003029 (n=30) |
+|---|---|---|---|
+| SOZ (clinical onset) | 0.63 | 0.69 | 0.62 |
+| TZ (resected) | 0.57 | 0.64 | n/a |
+
+TZ is defined only where tissue was resected, so it is HUP-only; the public
+ds003029 release (four adult centers: NIH, JHH, UMMC, UMF) annotates the SOZ but
+not a resection. These sit in line with the authors' **own** simple SOZ-vs-SOZC
+localization (**0.56**, from their released per-subject fragility, *not* 0.89).
+So the measure is implemented faithfully and finds the epileptogenic zone about
+as well everywhere; what fails to transfer off the ECoG resection cohort is
+**outcome** prediction, which in the paper needs the trained Random Forest.
 
 ### Fragility is sensitive to the reference (CAR vs none)
 
@@ -229,25 +238,32 @@ DS003029_ROOT=/path/to/ds003029 python run_sync_ds003029.py
 
 Across both biomarkers the same shape appears: **a strong outcome result on the
 cohort where the method was developed, and a weak-to-moderate result everywhere
-else**, even though localization holds up. The causes are not a single coding
-error but a set of dependencies on which patients the cohort contains:
+else**, even though localization holds up. The lesson is not that more data
+should have been shared (the authors released their cohorts); it is that each
+model is only valid inside the patient population it was built on:
 
-1. **Non-public signal.** For synchronizability, most poor-outcome and all Mayo
-   patients, which carry the effect, are not openly available, so the public
-   cohort is a biased subsample.
+1. **Selection criteria are part of the model.** Each method was trained on
+   patients chosen by one center's surgical-selection criteria and treated with
+   that center's approach to planning the resection or ablation. Who is offered
+   surgery, and how the treatment zone is drawn, shape the outcome labels the
+   model learned. Those criteria need to be examined, documented, and enforced as
+   inclusion criteria, so a model is applied only to patients who match the
+   population it was validated on, not to patients outside it.
 2. **Cohort composition.** The public cohorts are larger, more SEEG, and include
-   more ablations than the original mostly-ECoG resection series.
+   more ablations than the original mostly-ECoG resection series; applied across
+   that wider population, outcome separation collapses.
 3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
    trained on its home cohort; the biomarker's raw contrast is near chance.
 4. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection) each move individual patients by more than the effect size.
 
 None of this shows the biomarkers are meaningless; each carries real localizing
-information on its home cohort. It shows that the **published outcome
-performance is not a transportable property of the measure**: it is a property of
-the selected cohort. For virtual-resection planning, patient selection is
-therefore the critical variable, and claims of generalizable outcome prediction
-are not currently supported by independent public data.
+information, and each separates outcomes well on the population it was developed
+for. It shows that the **published outcome performance is not a transportable
+property of the measure**: it is a property of the selected cohort. For
+virtual-resection planning, the critical step is to characterize and enforce the
+selection criteria under which a model was validated, rather than assume its
+reported performance generalizes to every patient.
 
 No patient data are included in this repository; only derived per-patient
 summary values (`*.csv`).

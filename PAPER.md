@@ -52,9 +52,17 @@ prediction is above chance (0.64, 0.73); broadening to the full, mostly-SEEG,
 more-ablation public cohort collapses it toward chance (0.57, 0.37).** Patient
 selection, not the measure, carries the performance.
 
-Localization is a separate story and holds up: fragility localizes the SOZ
-modestly but consistently (ds004100 0.69, ds003029 0.62), in line with the
-authors' *own* simple SOZ-vs-SOZC localization (0.56, computed from their
+Localization is a separate story and holds up. Fragility localizes the clinical
+zone modestly and tracks the seizure-onset zone (SOZ) somewhat better than the
+resected tissue (the treated zone, TZ):
+
+| Localization target | HUP ECoG resection (n=20) | HUP full (n=55) | Li ds003029 (n=30) |
+|---|---|---|---|
+| SOZ (clinical onset) | 0.63 | 0.69 | 0.62 |
+| TZ (resected) | 0.57 | 0.64 | n/a |
+
+TZ is HUP-only (ds003029 annotates the SOZ but not a resection). These sit in
+line with the authors' *own* simple SOZ-vs-SOZC localization (0.56, from their
 released per-subject fragility, not 0.89). The measure is implemented faithfully
 (validated below); what fails to transfer off the ECoG resection cohort is
 *outcome* prediction.
@@ -114,27 +122,33 @@ Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
 
 Across both biomarkers the same shape appears: **a strong result on the cohort
 where the method was developed, and a weak-to-moderate result everywhere else.**
-The causes are not a single coding error but a set of structural and
-methodological dependencies:
+The lesson is not that more data should have been shared (the authors released
+their cohorts); it is that each model is only valid inside the patient population
+it was built on:
 
-1. **Non-public signal.** For synchronizability, most poor-outcome and all Mayo
-   patients, which carry the effect, are not openly available.
-2. **Annotation and preprocessing choices** (onset marker, montage, contact
-   selection, expert vs automatic marking) each move individual patients by more
-   than the effect size.
+1. **Selection criteria are part of the model.** Each method was trained on
+   patients chosen by one center's surgical-selection criteria and treated with
+   that center's approach to planning the resection or ablation. Who is offered
+   surgery, and how the treatment zone is drawn, shape the outcome labels, so
+   those criteria must be examined, documented, and enforced as inclusion
+   criteria, restricting a model to patients who match the population it was
+   validated on.
+2. **Cohort composition.** The public cohorts are larger, more SEEG, and include
+   more ablations than the original mostly-ECoG resection series.
 3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
    trained over the biomarker heatmap, not the biomarker alone; the raw contrast
    is near chance.
-4. **Cohort composition.** The public cohorts are larger, more SEEG, and include
-   more ablations than the original mostly-ECoG resection series.
+4. **Annotation and preprocessing choices** (onset marker, montage, contact
+   selection, expert vs automatic marking) each move individual patients by more
+   than the effect size.
 
 None of this shows the biomarkers are meaningless; each carries real
 localizing information on its home cohort. It shows that the **published outcome
 performance is not a transportable property of the measure; it is a property of
-the selected cohort.** For virtual-resection planning, patient selection is
-therefore the critical variable: claims of generalizable outcome prediction are
-not currently supported by independent public data, and reporting these models
-as validated surgical predictors is premature.
+the selected cohort.** For virtual-resection planning, the critical step is to
+characterize and enforce the selection criteria under which a model was
+validated, rather than report it as a validated surgical predictor for every
+patient.
 
 ## Reproducing
 

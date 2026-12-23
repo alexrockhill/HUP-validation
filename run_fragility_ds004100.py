@@ -78,10 +78,20 @@ def main():
     eng_col = "engel" if "engel" in part.columns else \
         [c for c in part.columns if "engel" in c.lower()][0]
     part["pid"] = part.participant_id.str.replace("sub-", "")
+    imp_col = next((c for c in part.columns if "implant" in c.lower()), None)
     part = part.set_index("pid")
     subs = sorted({re.search(r"(sub-HUP\d+)", p).group(1)
                    for p in glob.glob(f"{ROOT}/sub-HUP*/ses-*/ieeg/*task-ictal*_ieeg.edf")})
-    rows, soz_aucs = [], []
+
+    def auc_vs(members, alln, fbar):
+        """Localization AUC of per-channel fragility against a zone set."""
+        inz = np.array([n in members for n in alln])
+        ok = np.isfinite(fbar)
+        if inz[ok].sum() and (~inz[ok]).sum():
+            return roc_auc_score(inz[ok], fbar[ok]), int(inz.sum())
+        return np.nan, int(inz.sum())
+
+    rows = []
     for sub in subs:
         pid = sub.replace("sub-", "")
         edfs = sorted(glob.glob(f"{ROOT}/{sub}/ses-*/ieeg/{sub}_*task-ictal*_ieeg.edf"))
@@ -89,29 +99,33 @@ def main():
         if res is None or pid not in part.index:
             continue
         alln, fbar, soz, resset = res
-        zone = soz if soz else resset
-        inz = np.array([n in zone for n in alln])
-        ok = np.isfinite(fbar)
         eng = str(part.loc[pid, eng_col])
         m = re.search(r"\d+", eng)
         if not m:
             continue
         engnum = int(m.group())
-        if inz[ok].sum() and (~inz[ok]).sum():
-            a = roc_auc_score(inz[ok], fbar[ok])
-            soz_aucs.append(a)
-        else:
-            a = np.nan
+        soz_auc, n_soz = auc_vs(soz, alln, fbar)          # SOZ target
+        tz_auc, n_tz = auc_vs(resset, alln, fbar)         # resected / treated zone
+        zone = soz if soz else resset                     # combined, for the outcome score
+        inz = np.array([n in zone for n in alln])
         score = np.nanmean(fbar[inz]) - np.nanmean(fbar[~inz]) if inz.any() and (~inz).any() else np.nan
+        implant = str(part.loc[pid, imp_col]).upper() if imp_col else ""
         rows.append(dict(pid=pid, engel=engnum, success=int(engnum == 1),
-                         n_ch=len(alln), n_zone=int(inz.sum()),
-                         soz_auc=round(a, 3) if np.isfinite(a) else np.nan,
+                         implant=implant, n_ch=len(alln), n_soz=n_soz, n_tz=n_tz,
+                         soz_auc=round(soz_auc, 3) if np.isfinite(soz_auc) else np.nan,
+                         tz_auc=round(tz_auc, 3) if np.isfinite(tz_auc) else np.nan,
                          zone_minus_rest=round(score, 4) if np.isfinite(score) else np.nan))
     R = pd.DataFrame(rows)
     R.to_csv("fragility_ds004100.csv", index=False)
     print(R.to_string(index=False))
-    print(f"\nSOZ/zone-localisation AUC: mean {np.nanmean(soz_aucs):.3f} "
-          f"(n={len(soz_aucs)})")
+
+    ecog = R.implant.str.contains("ECOG", na=False)
+    print("\nLocalization AUC (mean over patients with that zone annotated):")
+    for lab, mask in [("full cohort", R.index == R.index), ("ECoG subset", ecog)]:
+        sub = R[mask]
+        s = sub.soz_auc.dropna(); t = sub.tz_auc.dropna()
+        print(f"  {lab:12s}  SOZ {s.mean():.3f} (n={len(s)})   "
+              f"TZ/resected {t.mean():.3f} (n={len(t)})")
     for split, lab in [("success", "Engel I vs II-IV")]:
         d = R.dropna(subset=["zone_minus_rest"])
         y = d[split]
