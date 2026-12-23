@@ -39,7 +39,7 @@ ax.text(thr + 0.06, ymax * 0.40, f"focal / multifocal\nthreshold (median {thr:.2
 ax.set_xlabel("Surgical-candidacy / focality score  (unilateral, small implant, focal ictal beta)")
 ax.margins(x=0.02)
 ax.set_ylabel("Density")
-ax.set_title(f"HUP (ds004100): candidacy score vs surgical outcome   (AUC = {auc:.2f}, n={len(d)})")
+ax.set_title(f"HUP (ds004100): candidacy score vs surgical success   (AUC = {auc:.2f}, n={len(d)})")
 ax.get_legend().set_title(None)
 sns.despine(ax=ax)
 fig.tight_layout()
