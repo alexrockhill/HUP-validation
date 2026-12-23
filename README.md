@@ -29,8 +29,8 @@ from before to after seizure onset, one value per patient, on 28 ECoG patients
 
 **Replication provenance**
 
-- **Their code:** [`ieeg-portal/EpiVR`](https://github.com/ieeg-portal/EpiVR), notebook `e01A. Connectivity Matrix as feature.ipynb` (+ helper [`akhambhati/Echobase`](https://github.com/akhambhati/Echobase)).
-- **Their data:** the per-second series `data/e01A_broadband_CC.csv` the same repo released (present before commit `21df54d`), plus the raw recordings on iEEG.org / OpenNeuro.
+- **Their code:** [`ieeg-portal/EpiVR`](https://github.com/ieeg-portal/EpiVR), notebook [`e01A. Connectivity Matrix as feature.ipynb`](https://github.com/ieeg-portal/EpiVR/blob/5a871fe/rsrch_vresect_validation/e01A.%20Connectivity%20Matrix%20as%20feature.ipynb) (+ helper [`akhambhati/Echobase`](https://github.com/akhambhati/Echobase)).
+- **Their data:** the per-second series [`data/e01A_broadband_CC.csv`](https://github.com/ieeg-portal/EpiVR/blob/5a871fe/data/e01A_broadband_CC.csv) the same repo released (present before commit [`21df54d`](https://github.com/ieeg-portal/EpiVR/commit/21df54d19dc21c53bb0d61c3f03e5838196ab135)), plus the raw recordings on iEEG.org / OpenNeuro.
 - **Our code:** `hup_synchronizability_auc.py`, `run_sync_ds003029.py`.
 - **Match:** our measure vs theirs **r = 0.73** (n = 15); our scoring of their series reproduces their outcome AUC, **0.825 vs the published 0.89**. We match the authors' own output at both stages, so the implementation is faithful; where the public cohort diverges, it is the patients that differ.
 
