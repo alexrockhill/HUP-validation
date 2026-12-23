@@ -8,27 +8,23 @@ used.**
 
 ## Summary
 
-Three intracranial-EEG (iEEG) biomarkers that can be reimplemented faithfully
-from the signal (without any expert annotation step) have been published as
-strong localizers or predictors of epilepsy-surgery outcome:
+Two intracranial-EEG (iEEG) biomarkers that can be reimplemented faithfully from
+the signal (without any expert annotation step) have been published as strong
+predictors of epilepsy-surgery outcome:
 
 | Model | Reference | Published headline |
 |---|---|---|
 | Broadband **synchronizability** drop | Kini, Bernabei et al., *Brain* 2019 | outcome AUC 0.89 |
 | **Neural fragility** | Li et al., *Nat. Neurosci.* 2021 | outcome AUC 0.89 (median, Random Forest) |
-| Epileptogenic-zone **fingerprint** | Grinenko et al., *Brain* 2018 | SVM localizes the EZ in 15/17 |
 
 We re-derive each one with a transparent implementation and ask: (1) does the
 effect reproduce on the authors' *own* cohort, and (2) does it transfer to an
-*independent* public cohort, including the dataset of the other models? The
-pattern is consistent. The measures still *localize* the epileptogenic zone
-across cohorts (the fingerprint SVM even transfers its localization intact); what
-fails to transfer is *outcome separation*, and it fails because it depends on
-which patients the cohort contains (patient selection), not on the measure alone.
-
-(An annotation-based model, the visual gamma × preictal spike feature of
-Abdallah et al., *Ann. Neurol.* 2025, requires expert spike marking and so is out
-of scope; the fingerprint, by contrast, is fully automated and so is included.)
+*independent* public cohort, including the other's dataset? The measures still
+*localize* the epileptogenic zone across cohorts; what fails to transfer is
+*outcome separation*, and it fails because it depends on which patients the cohort
+contains (patient selection), not on the measure alone. A third automated
+biomarker, the Grinenko et al. (*Brain* 2018) fingerprint, is reimplemented in
+Scratch (no public code or predictions, so not value-matched).
 
 ## The cross-cohort matrix
 
@@ -41,20 +37,16 @@ series, §1; fragility 0.89 from a Random Forest, §2) are reported in §1-2.
 |---|---|---|
 | Synchronizability | 0.57 | 0.66 |
 | Neural fragility | 0.37 | 0.54 |
-| Neural fingerprint | 0.44 | 0.33 |
 
 Each measure appears on one cohort it was developed near (HUP for
-synchronizability, Li for fragility and fingerprint) and on the other. The
-pattern is the thesis: **the home-cohort outcome results (synchronizability and
-fragility both ~0.89) do not transfer to independent public data.** The
-synchronizability 0.89 reproduces only on the authors' own recovered values
-(0.825, §1); recomputed on the public ds004100 release it is 0.57, and on Li
-0.66, both near chance. Fragility is 0.37 on HUP and 0.54 on Li; the fingerprint
-0.44 and 0.33. The published separation is a property of the home cohort (its
-patients, onset markers, and outcome labels), not a transportable property of the
-measure. The fingerprint SVM is at chance on outcome everywhere (0.33-0.44)
-despite being the best and most transportable SOZ *localizer* (§3): localization
-and outcome are simply different problems.
+synchronizability, Li for fragility) and on the other. The pattern is the thesis:
+**the home-cohort outcome results (synchronizability and fragility both ~0.89) do
+not transfer to independent public data.** The synchronizability 0.89 reproduces
+only on the authors' own recovered values (0.825, §1); recomputed on the public
+ds004100 release it is 0.57, and on Li 0.66, both near chance. Fragility is 0.37
+on HUP and 0.54 on Li. The published separation is a property of the home cohort
+(its patients, onset markers, and outcome labels), not a transportable property
+of the measure.
 
 Localization is a separate story and holds up. Fragility localizes the clinical
 zone modestly and tracks the seizure-onset zone (SOZ) somewhat better than the
@@ -122,41 +114,9 @@ level:
 Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
 `run_fragility_ds004100.py`.
 
-## 3. Epileptogenic-zone fingerprint (Grinenko 2018)
-
-The Grinenko "fingerprint" is a per-contact time-frequency pattern (pre-ictal
-spikes, narrow-band fast activity, and simultaneous low-frequency suppression)
-classified by a trained SVM. It is fully automated (only the onset marker is
-needed), so it is in scope. `fingerprint.py` reimplements the main-text pipeline:
-baseline-normalized Morlet TF (1-200 Hz), the three features via the paper's
-image-processing steps (Frangi ridges for fast activity, guided filtering for
-suppression, per-time local maxima for spikes), nine descriptors per contact, and
-a leave-one-subject-out RBF SVM with the clinical SOZ as the positive label.
-
-Unlike the other two, the fingerprint has no public code or released predictions
-(different group; the SVM and descriptor parameters are in the non-public
-supplement), so it is reimplemented from the main text rather than matched at the
-value level.
-
-| Fingerprint SVM | Li (ds003029) | HUP (ds004100) |
-|---|---|---|
-| SOZ localization (within-cohort, leave-one-subject-out) | 0.70 | 0.67 |
-| SOZ localization (trained on the *other* cohort) | 0.65 | 0.70 |
-| Outcome (seizure-free vs not) | 0.33 | 0.44 |
-
-The trained SVM localizes the SOZ best of the three (0.70, above fragility's
-0.62) and its localization **transfers across cohorts almost intact** (0.65-0.70
-trained on the other dataset) - the one measure here that *is* a transportable
-localizer. Yet its outcome AUC is at chance everywhere (0.33-0.44). The raw
-fingerprint features localize only modestly on the authors' own data (fast
-activity / high-gamma 0.55, from the fragility repo's released feature values):
-the localization is the classifier's, and even a transportable localizer predicts
-no outcome. Scripts: `fingerprint.py`, `run_fingerprint_ds003029.py`,
-`run_fingerprint_ds004100.py`, `score_fingerprint.py`.
-
 ## Interpretation
 
-Across all three biomarkers the same shape appears: **localization that can hold
+Across both biomarkers the same shape appears: **localization that can hold
 up (even transfer), but outcome separation that is strong only on the cohort
 where the method was developed, and weak-to-moderate everywhere else.**
 The lesson is not that more data should have been shared (the authors released
@@ -172,7 +132,7 @@ Read this way the failure is not the algorithms but applying one algorithm to
 every patient: they are complementary tools for different cases, and the task is
 to **match the right algorithm to the right case** (fragility for complex
 multifocal SEEG evaluations, synchronizability for focal resection candidates),
-then validate that match prospectively within each case type. §5 takes a first
+then validate that match prospectively within each case type. §3 takes a first
 step, scoring surgical candidacy from pre-treatment features alone so patients can
 be routed into the two arms before an outcome model is applied.
 
@@ -189,8 +149,7 @@ The contributing factors behind the non-transfer:
    more ablations than the original mostly-ECoG resection series.
 3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
    trained over the biomarker heatmap, not the biomarker alone; the raw contrast
-   is near chance. The fingerprint's localization lives in its SVM the same way,
-   and even that transportable localizer predicts outcome at chance.
+   is near chance.
 4. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection, expert vs automatic marking) each move individual patients by more
    than the effect size.
@@ -203,7 +162,7 @@ characterize and enforce the selection criteria under which a model was
 validated, rather than report it as a validated surgical predictor for every
 patient.
 
-## 5. Who is a good surgical candidate (and which arm are they in)?
+## 3. Who is a good surgical candidate (and which arm are they in)?
 
 If each outcome model is valid only inside a particular patient population, the
 first practical step is to score, from the implant and the ictal recording alone,
@@ -260,3 +219,34 @@ DS004100_ROOT=/path/to/ds004100 python run_candidacy_ds004100.py  # P(good candi
 
 No patient data are included in this repository; only derived per-patient
 summary values (`*.csv`).
+
+## Scratch: epileptogenic-zone fingerprint (Grinenko 2018)
+
+Exploratory, and kept out of the main argument because, unlike the two biomarkers
+above, the fingerprint has no public code or released predictions (different
+group; the SVM and descriptor parameters are in the non-public supplement), so it
+is reimplemented from the main text rather than matched at the value level.
+
+The Grinenko "fingerprint" is a per-contact time-frequency pattern (pre-ictal
+spikes, narrow-band fast activity, and simultaneous low-frequency suppression)
+classified by a trained SVM, fully automated (only the onset marker is needed).
+`fingerprint.py` reimplements the pipeline: baseline-normalized Morlet TF
+(1-200 Hz), the three features via the paper's image-processing steps (Frangi
+ridges for fast activity, guided filtering for suppression, per-time local maxima
+for spikes), nine descriptors per contact, and a leave-one-subject-out RBF SVM
+with the clinical SOZ as the positive label.
+
+| Fingerprint SVM | Li (ds003029) | HUP (ds004100) |
+|---|---|---|
+| SOZ localization (within-cohort, leave-one-subject-out) | 0.70 | 0.67 |
+| SOZ localization (trained on the *other* cohort) | 0.65 | 0.70 |
+| Outcome (seizure-free vs not) | 0.33 | 0.44 |
+
+The trained SVM localizes the SOZ best of the three (0.70) and its localization
+transfers across cohorts almost intact (0.65-0.70 trained on the other dataset),
+yet its outcome AUC is at chance everywhere (0.33-0.44). The raw features localize
+only modestly on the authors' own data (fast activity / high-gamma 0.55): the
+localization is the classifier's, and even a transportable localizer predicts no
+outcome, the same lesson as the matrix above. Scripts: `fingerprint.py`,
+`run_fingerprint_ds003029.py`, `run_fingerprint_ds004100.py`,
+`score_fingerprint.py`.
