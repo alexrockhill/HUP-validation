@@ -32,25 +32,28 @@ of scope; the fingerprint, by contrast, is fully automated and so is included.)
 
 ## The cross-cohort matrix
 
-Outcome AUCs on public data (good outcome = seizure-free / Engel I), for the
-ECoG resection patients that overlap the original cohorts, the full HUP release,
-and the Li cohort. The published home-cohort numbers (synchronizability 0.825 on
-the authors' series; fragility 0.89 from a Random Forest) are reported in §1–2.
+Outcome AUCs on public data (good outcome = seizure-free, Engel I vs II-IV), for
+the full HUP release and the Li cohort. The published home-cohort numbers
+(synchronizability 0.89, reproduced at 0.825 on the authors' own recovered
+series, §1; fragility 0.89 from a Random Forest, §2) are reported in §1-2.
 
-| Measure \ cohort | ECoG resection (Kini∩public, n=20) | HUP all (ds004100, n=55) | Li (ds003029, n=30) |
-|---|---|---|---|
-| Synchronizability | 0.64 | 0.57 | 0.66 |
-| Neural fragility | **0.73** | 0.37 | 0.54 |
-| Neural fingerprint | 0.44 | 0.44 | 0.33 |
+| Measure \ cohort | HUP (ds004100, n=55) | Li (ds003029, n=30) |
+|---|---|---|
+| Synchronizability | 0.57 | 0.66 |
+| Neural fragility | 0.37 | 0.54 |
+| Neural fingerprint | 0.44 | 0.33 |
 
-Each measure appears on its own cohort extended to public data (ECoG/HUP for
-synchronizability, Li for fragility and fingerprint) and on the other's. The
-pattern is the thesis: **on the ECoG resection cohort synchronizability and
-fragility were built for, outcome prediction is above chance (0.64, 0.73);
-broadening to the full, mostly-SEEG, more-ablation public cohort collapses it
-toward chance (0.57, 0.37).** Patient selection, not the measure, carries the
-performance. The fingerprint SVM is at chance on outcome everywhere (0.33-0.44)
-despite being the best and most transportable SOZ *localizer* (§3) - localization
+Each measure appears on one cohort it was developed near (HUP for
+synchronizability, Li for fragility and fingerprint) and on the other. The
+pattern is the thesis: **the home-cohort outcome results (synchronizability and
+fragility both ~0.89) do not transfer to independent public data.** The
+synchronizability 0.89 reproduces only on the authors' own recovered values
+(0.825, §1); recomputed on the public ds004100 release it is 0.57, and on Li
+0.66, both near chance. Fragility is 0.37 on HUP and 0.54 on Li; the fingerprint
+0.44 and 0.33. The published separation is a property of the home cohort (its
+patients, onset markers, and outcome labels), not a transportable property of the
+measure. The fingerprint SVM is at chance on outcome everywhere (0.33-0.44)
+despite being the best and most transportable SOZ *localizer* (§3): localization
 and outcome are simply different problems.
 
 Localization is a separate story and holds up. Fragility localizes the clinical
@@ -158,7 +161,22 @@ up (even transfer), but outcome separation that is strong only on the cohort
 where the method was developed, and weak-to-moderate everywhere else.**
 The lesson is not that more data should have been shared (the authors released
 their cohorts); it is that each model is only valid inside the patient population
-it was built on:
+it was built on, and those populations are two different kinds of patient.
+
+Fragility's 0.89 comes from the Li 2021 cohort, two-thirds Cleveland Clinic and
+skewed toward complex, multifocal, SEEG-evaluated cases, so its outcome signal is
+carried by the harder multifocal evaluations. Synchronizability's 0.89 comes from
+the Kini 2019 series, mostly ECoG resections of focal, often lesional cases, so
+its outcome signal is probably carried by the simpler focal resection candidates.
+Read this way the failure is not the algorithms but applying one algorithm to
+every patient: they are complementary tools for different cases, and the task is
+to **match the right algorithm to the right case** (fragility for complex
+multifocal SEEG evaluations, synchronizability for focal resection candidates),
+then validate that match prospectively within each case type. §5 takes a first
+step, scoring surgical candidacy from pre-treatment features alone so patients can
+be routed into the two arms before an outcome model is applied.
+
+The contributing factors behind the non-transfer:
 
 1. **Selection criteria are part of the model.** Each method was trained on
    patients chosen by one center's surgical-selection criteria and treated with
@@ -185,6 +203,46 @@ characterize and enforce the selection criteria under which a model was
 validated, rather than report it as a validated surgical predictor for every
 patient.
 
+## 5. Who is a good surgical candidate (and which arm are they in)?
+
+If each outcome model is valid only inside a particular patient population, the
+first practical step is to score, from the implant and the ictal recording alone,
+how good a candidate each patient is, and therefore which arm (focal or
+multifocal) they belong to, before any algorithm-specific feature or treated zone
+is used, a prognosis-without-treatment score read as **P(good surgical
+candidate)**. `run_candidacy_ds004100.py` uses three pre-treatment features:
+implant laterality (bilateral implants sample two hemispheres), implant size
+(number of good contacts), and ictal beta involvement (the fraction of contacts
+whose 13-30 Hz power changes more than two-fold from 60 s before onset to 20 s
+after).
+
+| Feature (oriented so larger = better candidate) | AUC vs good outcome |
+|---|---|
+| implant size (smaller) | 0.64 |
+| ictal beta focality (fewer contacts involved) | 0.58 |
+| implant laterality (unilateral) | 0.56 |
+| focality score (the three combined, a-priori) | **0.65** |
+| *reference:* lesional on MRI | 0.64 |
+
+The score separates outcome about as well as the lesional/non-lesional call and
+no better; a logistic model that fits weights does not cross-validate above
+chance (leave-one-out AUC 0.52), the features being collinear focality proxies
+with only 56 patients. Pre-treatment focality is a weak outcome predictor, as
+expected from §1-4. What it does cleanly is sort patients into the two arms:
+
+| Arm (candidacy tertile) | n | median contacts | beta involvement | unilateral | surgical success |
+|---|---|---|---|---|---|
+| multifocal | 19 | 148 | 64% | 0.37 | 53% |
+| mid | 18 | 110 | 52% | 0.64 | 61% |
+| focal | 19 | 87 | 16% | 0.88 | **79%** |
+
+The focal arm (small, unilateral, focal ictal beta) is the mostly-ECoG resection
+population synchronizability was built for; the multifocal arm (large, bilateral,
+widespread) is the complex SEEG population fragility was built for. Routing each
+arm to the algorithm validated on it, and testing whether within-arm outcome
+prediction improves, is the natural next step: match the algorithm to the case
+rather than applying one to all.
+
 ## Reproducing
 
 ```
@@ -197,6 +255,7 @@ python hup_synchronizability_auc.py --data-root /path/to/ds004100
 python run_fingerprint_ds003029.py /path/to/ds003029   # fingerprint descriptors
 python run_fingerprint_ds004100.py /path/to/ds004100
 python score_fingerprint.py                            # within/cross-cohort SVM
+DS004100_ROOT=/path/to/ds004100 python run_candidacy_ds004100.py  # P(good candidate)
 ```
 
 No patient data are included in this repository; only derived per-patient

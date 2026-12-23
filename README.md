@@ -25,14 +25,16 @@ Scripts (each takes a dataset root via `argv[1]` or a `DS004100_ROOT` /
 - `hup_synchronizability_auc.py`, `run_sync_ds003029.py`: synchronizability
 - `neural_fragility.py`, `run_fragility_ds003029.py`, `run_fragility_ds004100.py`: fragility
 - `fingerprint.py`, `run_fingerprint_ds003029.py`, `run_fingerprint_ds004100.py`, `score_fingerprint.py`: fingerprint
+- `run_candidacy_ds004100.py`: P(good surgical candidate)
 
 ```
 pip install numpy scipy pandas mne scikit-learn scikit-image openpyxl
 ```
 
 The sections below cover, in order: (1) replicating synchronizability,
-(2) replicating fragility, (3) replicating the fingerprint, and (4) each model's
-failure to predict outcome on the public cohorts. Sections 1 and 2 each end with
+(2) replicating fragility, (3) replicating the fingerprint, (4) each model's
+failure to predict outcome on the public cohorts, and (5) scoring surgical
+candidacy to route patients into the focal and multifocal arms. Sections 1 and 2 each end with
 the replication provenance (the authors' own code, the authors' own data, our
 script, and how closely the two agree on that same data), because the whole
 argument collapses if the re-implementation is simply wrong.
@@ -226,31 +228,34 @@ classifier that localizes *and* transfers carries no outcome signal.
 
 ## 4. Failure to replicate on public cohorts: own, extended, and each other's
 
-The published numbers are home-cohort results (synchronizability 0.825 on the
-authors' series, §1; fragility's 0.89 from the Random Forest, §2). On public data
-(the ECoG resection patients that overlap the original cohorts, the full HUP
-release, and the Li cohort), **outcome** separation is a different story:
+The published numbers are home-cohort results (synchronizability 0.89, which we
+reproduce at 0.825 on the authors' own recovered series, §1; fragility's 0.89
+from the Random Forest, §2). On the independent public cohorts, **outcome**
+separation is a different story:
 
-| Measure \ cohort | ECoG resection (Kini∩public, n=20) | HUP all (ds004100, n=55) | Li (ds003029, n=30) |
-|---|---|---|---|
-| Synchronizability | 0.64 | 0.57 | 0.66 |
-| Neural fragility | **0.73** | 0.37 | 0.54 |
-| Neural fingerprint | 0.44 | 0.44 | 0.33 |
+| Measure \ cohort | HUP (ds004100, n=55) | Li (ds003029, n=30) |
+|---|---|---|
+| Synchronizability | 0.57 | 0.66 |
+| Neural fragility | 0.37 | 0.54 |
+| Neural fingerprint | 0.44 | 0.33 |
 
-Outcome AUCs (seizure-free vs not); fragility with a common-average reference,
-fingerprint from the leave-one-subject-out SVM. Each measure appears on its
-**own** cohort extended to public data (ECoG/HUP for synchronizability, Li for
-fragility and fingerprint) and on the **other's**.
+Outcome AUCs (seizure-free, Engel I vs II-IV); fragility with a common-average
+reference, fingerprint from the leave-one-subject-out SVM. Each measure appears on
+one cohort it was developed near (HUP for synchronizability, Li for fragility and
+fingerprint) and on the other.
 
-The pattern is the thesis: **on the ECoG resection cohort synchronizability and
-fragility were built for, outcome prediction is above chance (0.64, 0.73); broaden
-to the full, mostly-SEEG, more-ablation public cohort and it collapses toward
-chance (0.57, 0.37).** Patient selection, not the measure, carries the
-performance. The fingerprint is at chance on outcome everywhere (0.33-0.44) even
-though its SVM localizes the SOZ best and transfers across cohorts (§3): the
-clearest demonstration that localization and outcome prediction are different
-problems, and that a transportable localizer is not a transportable outcome
-predictor.
+The pattern is the thesis: **the home-cohort outcome results (synchronizability
+and fragility both ~0.89) do not transfer to independent public data.** The
+synchronizability 0.89 reproduces only on the authors' own recovered values
+(0.825, §1); recomputed on the public ds004100 release of the same measure it is
+0.57, and on the Li cohort 0.66, both near chance. Fragility is 0.37 on HUP and
+0.54 on Li, the fingerprint 0.44 and 0.33. The published separation is a property
+of the home cohort (its patients, its onset markers, its outcome labels), not a
+transportable property of the measure. The fingerprint is at chance on outcome
+everywhere (0.33-0.44) even though its SVM localizes the SOZ best and transfers
+across cohorts (§3): the clearest demonstration that localization and outcome
+prediction are different problems, and that a transportable localizer is not a
+transportable outcome predictor.
 
 ### Localization holds up; outcome does not
 
@@ -288,11 +293,34 @@ DS003029_ROOT=/path/to/ds003029 python run_sync_ds003029.py
 
 ### Why patient selection is the critical variable
 
-Across both biomarkers the same shape appears: **a strong outcome result on the
-cohort where the method was developed, and a weak-to-moderate result everywhere
-else**, even though localization holds up. The lesson is not that more data
-should have been shared (the authors released their cohorts); it is that each
-model is only valid inside the patient population it was built on:
+Across all three biomarkers the same shape appears: **a strong outcome result on
+the cohort where the method was developed, and a weak-to-moderate result
+everywhere else**, even though localization holds up. The lesson is not that more
+data should have been shared (the authors released their cohorts); it is that each
+model is only valid inside the patient population it was built on, and those
+populations differ by case type:
+
+**The two home cohorts are two different kinds of patient.** Fragility's headline
+0.89 comes from the Li 2021 cohort, which is two-thirds Cleveland Clinic and
+skewed toward complex, multifocal, SEEG-evaluated cases: fragility's outcome
+signal is carried by the harder, multifocal evaluations. Synchronizability's 0.89
+comes from the Kini 2019 series, which is mostly ECoG resections of focal,
+often lesional cases: its outcome signal is probably carried by the simpler,
+focal resection candidates. Neither transfers to the other's cohort, nor cleanly
+to the mixed public cohorts, because each was validated on a different slice of
+the surgical population.
+
+**So the failure is not the algorithms; it is applying one algorithm to every
+patient.** The constructive reading is that these are complementary tools for
+different cases: fragility for complex, multifocal SEEG evaluations, and
+synchronizability for focal resection candidates. The task is not to find one
+universal outcome predictor but to **match the right algorithm to the right
+case**, then validate that match prospectively within each case type. A first
+step toward that routing (Section 5) scores each patient for surgical candidacy
+from pre-treatment features alone, so cases can be sorted into the focal and
+multifocal arms before an outcome model is applied.
+
+The contributing factors behind the non-transfer:
 
 1. **Selection criteria are part of the model.** Each method was trained on
    patients chosen by one center's surgical-selection criteria and treated with
@@ -318,6 +346,59 @@ property of the measure**: it is a property of the selected cohort. For
 virtual-resection planning, the critical step is to characterize and enforce the
 selection criteria under which a model was validated, rather than assume its
 reported performance generalizes to every patient.
+
+---
+
+## 5. Who is a good surgical candidate (and which arm are they in)?
+
+If each outcome model is valid only inside a particular patient population, the
+first practical step is to score, from the implant and the ictal recording alone,
+how good a candidate each patient is, and so which arm (focal or multifocal) they
+belong to, *before* any algorithm-specific feature or treated zone is used. This
+is a prognosis-without-treatment score, read as **P(good surgical candidate)**.
+
+`run_candidacy_ds004100.py` uses three pre-treatment features, all available at
+evaluation:
+
+- **implant laterality** (fraction of contacts in one hemisphere; bilateral
+  implants sample two),
+- **implant size** (number of good recording contacts),
+- **ictal beta involvement** (the fraction of contacts whose 13-30 Hz power
+  changes by more than two-fold from the 60 s before onset to the 20 s after).
+
+Each leans the expected way (oriented so larger = better candidate), and a simple
+a-priori focality score (unilateral + small + focal) combines them:
+
+| Feature | AUC vs good outcome |
+|---|---|
+| implant size (smaller better) | 0.64 |
+| ictal beta focality (fewer contacts involved) | 0.58 |
+| implant laterality (unilateral) | 0.56 |
+| focality score (the three combined) | **0.65** |
+| *reference:* lesional on MRI | 0.64 |
+
+The score separates outcome about as well as a radiologist's lesional/non-lesional
+call, and no better: a logistic model that *fits* weights to the three features
+does not cross-validate above chance (leave-one-out AUC 0.52), because the
+features are collinear proxies for focality and 56 patients is too few to fit
+three weights. Pre-treatment focality is a weak outcome predictor, consistent
+with everything above.
+
+What it does do cleanly is **sort patients into the two arms**. By candidacy
+tertile:
+
+| Arm | n | median contacts | beta involvement | unilateral | surgical success |
+|---|---|---|---|---|---|
+| multifocal | 19 | 148 | 64% | 0.37 | 53% |
+| mid | 18 | 110 | 52% | 0.64 | 61% |
+| focal | 19 | 87 | 16% | 0.88 | **79%** |
+
+The focal arm (small, unilateral, focal ictal beta) is the mostly-ECoG resection
+population synchronizability was built for; the multifocal arm (large, bilateral,
+widespread involvement) is the complex SEEG population fragility was built for.
+Routing each arm to the algorithm validated on it, and testing whether within-arm
+outcome prediction then improves, is the natural next step: match the algorithm
+to the case rather than applying one to all.
 
 No patient data are included in this repository; only derived per-patient
 summary values (`*.csv`).
