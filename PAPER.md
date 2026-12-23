@@ -36,7 +36,6 @@ series, §1; fragility 0.89 from a Random Forest, §2) are reported in §1-2.
 | Measure \ cohort | HUP (ds004100) | Li (ds003029) |
 |---|---|---|
 | Synchronizability (pre-to-ictal drop) | 0.57 | 0.66 |
-| Synchronizability (trajectory random forest) | 0.41 | 0.45 |
 | Neural fragility (MORF random forest) | 0.48 | **0.74** |
 
 Each measure appears on one cohort it was developed near (HUP for
@@ -47,13 +46,11 @@ its home Li cohort** (near the published 0.89) yet is at chance on HUP (**0.48**
 within-cohort, 0.49 trained on Li), so the model is faithful but its outcome
 signal is cohort-bound. Synchronizability reproduces only on the authors' own
 recovered values (0.825, §1); recomputed on the public ds004100 release it is
-0.57, and on Li 0.66. Putting synchronizability through the *same* random forest
-over its full peri-onset trajectory (an apples-to-apples check against fragility)
-does not help: 0.41 and 0.45, at or below its single-drop value, because unlike
-fragility it is one whole-network scalar per time point with no multivariate
-structure for the forest to exploit.
-Outcome separation is a property of the home cohort (its patients, onset markers,
-and outcome labels), not a transportable property of the measure.
+0.57, and on Li 0.66. (Putting synchronizability through the same random forest
+as fragility adds nothing, since it is a single whole-network scalar per time
+point; see Scratch.) Outcome separation is a property of the home cohort (its
+patients, onset markers, and outcome labels), not a transportable property of the
+measure.
 
 Localization is a separate story and holds up. Fragility localizes the clinical
 zone modestly and tracks the seizure-onset zone (SOZ) somewhat better than the
@@ -93,8 +90,7 @@ replication audit).
   gives **0.66**, above chance but below the home-cohort value.
 
 Scripts: `hup_synchronizability_auc.py`, `run_sync_ds003029.py`,
-`recovered_cohort_authors.csv`, `sync_morf.py`, `run_sync_morf_ds004100.py`,
-`run_sync_morf_ds003029.py` (the trajectory random-forest check).
+`recovered_cohort_authors.csv`.
 
 ## 2. Neural fragility (Li 2021)
 
@@ -244,12 +240,16 @@ DS004100_ROOT=/path/to/ds004100 python run_candidacy_ds004100.py  # P(good candi
 No patient data are included in this repository; only derived per-patient
 summary values (`*.csv`).
 
-## Scratch: epileptogenic-zone fingerprint (Grinenko 2018)
+## Scratch
 
-Exploratory, and kept out of the main argument because, unlike the two biomarkers
-above, the fingerprint has no public code or released predictions (different
-group; the SVM and descriptor parameters are in the non-public supplement), so it
-is reimplemented from the main text rather than matched at the value level.
+Exploratory analyses kept out of the main argument.
+
+### Epileptogenic-zone fingerprint (Grinenko 2018)
+
+Kept out of the main argument because, unlike the two biomarkers above, the
+fingerprint has no public code or released predictions (different group; the SVM
+and descriptor parameters are in the non-public supplement), so it is
+reimplemented from the main text rather than matched at the value level.
 
 The Grinenko "fingerprint" is a per-contact time-frequency pattern (pre-ictal
 spikes, narrow-band fast activity, and simultaneous low-frequency suppression)
@@ -274,3 +274,17 @@ localization is the classifier's, and even a transportable localizer predicts no
 outcome, the same lesson as the matrix above. Scripts: `fingerprint.py`,
 `run_fingerprint_ds003029.py`, `run_fingerprint_ds004100.py`,
 `score_fingerprint.py`.
+
+### Synchronizability trajectory random forest
+
+An apples-to-apples check against fragility's MORF random forest (§2). Fragility's
+0.89 lives in a forest over a per-contact heatmap, so one might ask whether
+synchronizability would gain from the same treatment. It does not: its natural
+analogue is the whole-network synchronizability *trajectory* around onset (one
+value per time window, since there is nothing per-contact to take quantiles of),
+and the same 500-tree forest over that length-T vector gives **0.41 on HUP** and
+**0.45 on Li** (stratified CV), at or below its single pre-to-ictal drop
+statistic (0.57 / 0.66, main matrix), with cross-cohort transfer 0.30-0.45. The
+forest has no multivariate structure to exploit; synchronizability's signal is
+the single drop. Scripts: `sync_morf.py`, `run_sync_morf_ds004100.py`,
+`run_sync_morf_ds003029.py`, `score_morf.py`.
