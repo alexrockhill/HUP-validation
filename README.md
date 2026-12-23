@@ -5,20 +5,10 @@ only. Two published biomarkers reproduce their authors' outcome AUC **on the
 authors' own data**, but that outcome prediction does **not** transfer to
 independent public cohorts. What fails to generalize is the separation of good
 from poor outcomes, and it depends on which patients are in the cohort (patient
-selection), not on the measure. Full write-up and appendix (a third biomarker,
-the Grinenko fingerprint; the trajectory-forest checks): **[PAPER.md](PAPER.md)**.
+selection), not on the measure.
 
 Datasets: OpenNeuro [ds004100](https://openneuro.org/datasets/ds004100) ("HUP")
-and [ds003029](https://openneuro.org/datasets/ds003029) ("Li"). Every script
-takes a dataset root via `argv[1]` or a `DS004100_ROOT` / `DS003029_ROOT` env
-var; no non-public data or internal tooling is used.
-
-Sections, in order: (1) replicating synchronizability, (2) replicating fragility,
-(3) each model's failure to transfer, on its own extended cohort and on the
-other's, and (4) scoring surgical candidacy to route patients. **Sections 1 and 2
-each end with the replication provenance, the authors' own code, the authors' own
-data, our script, and how closely the two agree on that same data, because the
-whole argument collapses if the re-implementation is simply wrong.**
+and [ds003029](https://openneuro.org/datasets/ds003029) ("Li").
 
 ---
 
@@ -36,14 +26,6 @@ from before to after seizure onset, one value per patient, on 28 ECoG patients
 - Measure to outcome: recomputing the paper's statistic from that released series
   over the 26 recoverable patients gives **AUC 0.825**, and classifies 21 of 26
   correctly at the paper's own threshold.
-
-**Does not re-derive from the public cohort.** The same statistic on the 55
-usable public ds004100 patients is **0.57** (Engel I vs rest 0.556), and ~0.57 on
-the 40 public patients not in the paper. This is patient selection, not a coding
-difference: only 2 of the paper's 11 poor-outcome patients are public and none of
-the 8 Mayo patients that carry most of the signal, and the public clips differ in
-onset marker, pre-ictal window length, and retained contacts. Applied to the Li
-cohort the statistic is **0.66**.
 
 **Replication provenance**
 
