@@ -8,11 +8,12 @@ reported **outcome-prediction** performance does not transfer to independent
 public cohorts. The separation of good from poor outcomes turns out to depend on
 which patients are in the cohort (patient selection), not on the measure alone.
 
-The two biomarkers studied can both be reimplemented faithfully from the signal,
+The three biomarkers studied can all be reimplemented faithfully from the signal,
 without any expert annotation step:
 
 - broadband **synchronizability** (Kini, Bernabei et al., *Brain* 2019)
 - neural **fragility** (Li et al., *Nat. Neurosci.* 2021)
+- the epileptogenic-zone **fingerprint** (Grinenko et al., *Brain* 2018)
 
 Each is evaluated on its authors' own cohort and on independent public cohorts
 (OpenNeuro [ds004100](https://openneuro.org/datasets/ds004100) "HUP" and
@@ -23,17 +24,18 @@ Scripts (each takes a dataset root via `argv[1]` or a `DS004100_ROOT` /
 
 - `hup_synchronizability_auc.py`, `run_sync_ds003029.py`: synchronizability
 - `neural_fragility.py`, `run_fragility_ds003029.py`, `run_fragility_ds004100.py`: fragility
+- `fingerprint.py`, `run_fingerprint_ds003029.py`, `run_fingerprint_ds004100.py`, `score_fingerprint.py`: fingerprint
 
 ```
-pip install numpy scipy pandas mne scikit-learn openpyxl
+pip install numpy scipy pandas mne scikit-learn scikit-image openpyxl
 ```
 
-The three sections below cover, in order: (1) replicating synchronizability,
-(2) replicating fragility, and (3) each model's failure to replicate on the
-other's dataset. Sections 1 and 2 each end with the replication provenance
-(the authors' own code, the authors' own data, our script, and how closely the
-two agree on that same data), because the whole argument collapses if the
-re-implementation is simply wrong.
+The sections below cover, in order: (1) replicating synchronizability,
+(2) replicating fragility, (3) replicating the fingerprint, and (4) each model's
+failure to predict outcome on the public cohorts. Sections 1 and 2 each end with
+the replication provenance (the authors' own code, the authors' own data, our
+script, and how closely the two agree on that same data), because the whole
+argument collapses if the re-implementation is simply wrong.
 
 ---
 
@@ -179,7 +181,50 @@ value level, not just described.
 
 ---
 
-## 3. Failure to replicate on public cohorts: own, extended, and each other's
+## 3. Fingerprint replication (Grinenko et al. 2018)
+
+The Grinenko epileptogenic-zone "fingerprint" is the third fully automated
+biomarker: a per-contact time-frequency pattern (pre-ictal spikes, narrow-band
+fast activity, and simultaneous suppression of low frequencies) classified by a
+trained SVM. Like synchronizability and fragility it needs only the ictal clip
+and the onset marker, with no per-contact expert input, which is why it is
+in scope where the Abdallah et al. 2025 model (expert spike marking) is not.
+
+`fingerprint.py` re-implements the published pipeline: baseline-normalized Morlet
+time-frequency (1-200 Hz), the three fingerprint features via the paper's
+image-processing steps (Frangi ridge detection for fast activity, edge-preserving
+filtering for suppression, per-time local maxima for pre-ictal spikes), nine
+descriptors per contact, and a leave-one-subject-out RBF SVM with the clinical
+SOZ as the epileptogenic label.
+
+### Replication
+
+Unlike the other two, the fingerprint has **no public code and no released
+predictions** (it is by a different group, and the SVM and descriptor parameters
+are in the paper's non-public supplement), so it cannot be matched at the value
+level. The re-implementation follows the main-text method; the numerical
+descriptor parameters are implemented in a principled way and noted in the
+source.
+
+### It localizes (and transfers), but does not predict outcome
+
+| Fingerprint SVM | Li (ds003029) | HUP (ds004100) |
+|---|---|---|
+| SOZ localization (within-cohort, leave-one-subject-out) | 0.70 | 0.67 |
+| SOZ localization (trained on the *other* cohort) | 0.65 | 0.70 |
+| Outcome (seizure-free vs not) | 0.33 | 0.44 |
+
+The trained SVM localizes the SOZ well (**0.70**, above fragility's 0.62), and
+its localization **transfers across cohorts almost intact** (0.65-0.70, trained
+on the other dataset). But outcome prediction is **at chance (0.33-0.44)**. The
+individual fingerprint features localize only modestly on the authors' own data
+(fast activity / high-gamma 0.55, from the fragility repo's released feature
+values); the localization is the trained classifier's doing, and even a
+classifier that localizes *and* transfers carries no outcome signal.
+
+---
+
+## 4. Failure to replicate on public cohorts: own, extended, and each other's
 
 The published numbers are home-cohort results (synchronizability 0.825 on the
 authors' series, §1; fragility's 0.89 from the Random Forest, §2). On public data
@@ -190,15 +235,22 @@ release, and the Li cohort), **outcome** separation is a different story:
 |---|---|---|---|
 | Synchronizability | 0.64 | 0.57 | 0.66 |
 | Neural fragility | **0.73** | 0.37 | 0.54 |
+| Neural fingerprint | 0.44 | 0.44 | 0.33 |
 
-Outcome AUCs (seizure-free vs not); fragility with a common-average reference.
-Each measure appears on its **own** cohort extended to public data (ECoG/HUP for
-synchronizability, Li for fragility) and on the **other's**.
+Outcome AUCs (seizure-free vs not); fragility with a common-average reference,
+fingerprint from the leave-one-subject-out SVM. Each measure appears on its
+**own** cohort extended to public data (ECoG/HUP for synchronizability, Li for
+fragility and fingerprint) and on the **other's**.
 
-The pattern is the thesis: **on the ECoG resection cohort both methods were built
-for, outcome prediction is above chance (0.64, 0.73); broaden to the full,
-mostly-SEEG, more-ablation public cohort and it collapses toward chance
-(0.57, 0.37).** Patient selection, not the measure, carries the performance.
+The pattern is the thesis: **on the ECoG resection cohort synchronizability and
+fragility were built for, outcome prediction is above chance (0.64, 0.73); broaden
+to the full, mostly-SEEG, more-ablation public cohort and it collapses toward
+chance (0.57, 0.37).** Patient selection, not the measure, carries the
+performance. The fingerprint is at chance on outcome everywhere (0.33-0.44) even
+though its SVM localizes the SOZ best and transfers across cohorts (§3): the
+clearest demonstration that localization and outcome prediction are different
+problems, and that a transportable localizer is not a transportable outcome
+predictor.
 
 ### Localization holds up; outcome does not
 
@@ -253,7 +305,9 @@ model is only valid inside the patient population it was built on:
    more ablations than the original mostly-ECoG resection series; applied across
    that wider population, outcome separation collapses.
 3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
-   trained on its home cohort; the biomarker's raw contrast is near chance.
+   trained on its home cohort; the biomarker's raw contrast is near chance. The
+   fingerprint's localization lives in its SVM in the same way, and even that
+   trained, cross-cohort-transferable localizer predicts outcome only at chance.
 4. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection) each move individual patients by more than the effect size.
 

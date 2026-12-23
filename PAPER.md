@@ -8,30 +8,27 @@ used.**
 
 ## Summary
 
-Two intracranial-EEG (iEEG) biomarkers that can be reimplemented faithfully from
-the signal (without any expert annotation step) have been published as strong,
-generalizable predictors of epilepsy-surgery outcome:
+Three intracranial-EEG (iEEG) biomarkers that can be reimplemented faithfully
+from the signal (without any expert annotation step) have been published as
+strong localizers or predictors of epilepsy-surgery outcome:
 
 | Model | Reference | Published headline |
 |---|---|---|
-| Broadband **synchronizability** drop | Kini, Bernabei et al., *Brain* 2019 | AUC 0.89 |
-| **Neural fragility** | Li et al., *Nat. Neurosci.* 2021 | surgical-outcome AUC 0.89 (median) |
+| Broadband **synchronizability** drop | Kini, Bernabei et al., *Brain* 2019 | outcome AUC 0.89 |
+| **Neural fragility** | Li et al., *Nat. Neurosci.* 2021 | outcome AUC 0.89 (median, Random Forest) |
+| Epileptogenic-zone **fingerprint** | Grinenko et al., *Brain* 2018 | SVM localizes the EZ in 15/17 |
 
-Each is reported as a measure that separates good from poor surgical outcomes.
-We re-derive each one with a transparent, dependency-free implementation and ask
-two questions: (1) does the effect reproduce on the authors' *own* cohort, and
-(2) does it transfer to an *independent* public cohort, including the dataset of
-the other model? The pattern is consistent: the home-cohort effect is real, but
-it attenuates toward chance on independent public data, and neither measure
-transfers cleanly across cohorts. The measures still *localize* the epileptogenic
-zone across cohorts; what fails to transfer is *outcome separation*, and it fails
-because it depends on which patients the cohort contains (patient selection), not
-on the measure alone.
+We re-derive each one with a transparent implementation and ask: (1) does the
+effect reproduce on the authors' *own* cohort, and (2) does it transfer to an
+*independent* public cohort, including the dataset of the other models? The
+pattern is consistent. The measures still *localize* the epileptogenic zone
+across cohorts (the fingerprint SVM even transfers its localization intact); what
+fails to transfer is *outcome separation*, and it fails because it depends on
+which patients the cohort contains (patient selection), not on the measure alone.
 
 (An annotation-based model, the visual gamma × preictal spike feature of
-Abdallah et al., *Ann. Neurol.* 2025, requires expert spike marking and so
-cannot be reimplemented faithfully here; it is deliberately left out of this
-study.)
+Abdallah et al., *Ann. Neurol.* 2025, requires expert spike marking and so is out
+of scope; the fingerprint, by contrast, is fully automated and so is included.)
 
 ## The cross-cohort matrix
 
@@ -44,13 +41,17 @@ the authors' series; fragility 0.89 from a Random Forest) are reported in §1–
 |---|---|---|---|
 | Synchronizability | 0.64 | 0.57 | 0.66 |
 | Neural fragility | **0.73** | 0.37 | 0.54 |
+| Neural fingerprint | 0.44 | 0.44 | 0.33 |
 
 Each measure appears on its own cohort extended to public data (ECoG/HUP for
-synchronizability, Li for fragility) and on the other's. The pattern is the
-thesis: **on the ECoG resection cohort both methods were built for, outcome
-prediction is above chance (0.64, 0.73); broadening to the full, mostly-SEEG,
-more-ablation public cohort collapses it toward chance (0.57, 0.37).** Patient
-selection, not the measure, carries the performance.
+synchronizability, Li for fragility and fingerprint) and on the other's. The
+pattern is the thesis: **on the ECoG resection cohort synchronizability and
+fragility were built for, outcome prediction is above chance (0.64, 0.73);
+broadening to the full, mostly-SEEG, more-ablation public cohort collapses it
+toward chance (0.57, 0.37).** Patient selection, not the measure, carries the
+performance. The fingerprint SVM is at chance on outcome everywhere (0.33-0.44)
+despite being the best and most transportable SOZ *localizer* (§3) - localization
+and outcome are simply different problems.
 
 Localization is a separate story and holds up. Fragility localizes the clinical
 zone modestly and tracks the seizure-onset zone (SOZ) somewhat better than the
@@ -118,10 +119,43 @@ level:
 Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
 `run_fragility_ds004100.py`.
 
+## 3. Epileptogenic-zone fingerprint (Grinenko 2018)
+
+The Grinenko "fingerprint" is a per-contact time-frequency pattern (pre-ictal
+spikes, narrow-band fast activity, and simultaneous low-frequency suppression)
+classified by a trained SVM. It is fully automated (only the onset marker is
+needed), so it is in scope. `fingerprint.py` reimplements the main-text pipeline:
+baseline-normalized Morlet TF (1-200 Hz), the three features via the paper's
+image-processing steps (Frangi ridges for fast activity, guided filtering for
+suppression, per-time local maxima for spikes), nine descriptors per contact, and
+a leave-one-subject-out RBF SVM with the clinical SOZ as the positive label.
+
+Unlike the other two, the fingerprint has no public code or released predictions
+(different group; the SVM and descriptor parameters are in the non-public
+supplement), so it is reimplemented from the main text rather than matched at the
+value level.
+
+| Fingerprint SVM | Li (ds003029) | HUP (ds004100) |
+|---|---|---|
+| SOZ localization (within-cohort, leave-one-subject-out) | 0.70 | 0.67 |
+| SOZ localization (trained on the *other* cohort) | 0.65 | 0.70 |
+| Outcome (seizure-free vs not) | 0.33 | 0.44 |
+
+The trained SVM localizes the SOZ best of the three (0.70, above fragility's
+0.62) and its localization **transfers across cohorts almost intact** (0.65-0.70
+trained on the other dataset) - the one measure here that *is* a transportable
+localizer. Yet its outcome AUC is at chance everywhere (0.33-0.44). The raw
+fingerprint features localize only modestly on the authors' own data (fast
+activity / high-gamma 0.55, from the fragility repo's released feature values):
+the localization is the classifier's, and even a transportable localizer predicts
+no outcome. Scripts: `fingerprint.py`, `run_fingerprint_ds003029.py`,
+`run_fingerprint_ds004100.py`, `score_fingerprint.py`.
+
 ## Interpretation
 
-Across both biomarkers the same shape appears: **a strong result on the cohort
-where the method was developed, and a weak-to-moderate result everywhere else.**
+Across all three biomarkers the same shape appears: **localization that can hold
+up (even transfer), but outcome separation that is strong only on the cohort
+where the method was developed, and weak-to-moderate everywhere else.**
 The lesson is not that more data should have been shared (the authors released
 their cohorts); it is that each model is only valid inside the patient population
 it was built on:
@@ -137,7 +171,8 @@ it was built on:
    more ablations than the original mostly-ECoG resection series.
 3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
    trained over the biomarker heatmap, not the biomarker alone; the raw contrast
-   is near chance.
+   is near chance. The fingerprint's localization lives in its SVM the same way,
+   and even that transportable localizer predicts outcome at chance.
 4. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection, expert vs automatic marking) each move individual patients by more
    than the effect size.
@@ -153,12 +188,15 @@ patient.
 ## Reproducing
 
 ```
-pip install numpy scipy pandas mne scikit-learn openpyxl
+pip install numpy scipy pandas mne scikit-learn scikit-image openpyxl
 # point each script at a local copy of the public dataset:
 DS004100_ROOT=/path/to/ds004100 python run_fragility_ds004100.py
 DS003029_ROOT=/path/to/ds003029 python run_fragility_ds003029.py
 DS003029_ROOT=/path/to/ds003029 python run_sync_ds003029.py
 python hup_synchronizability_auc.py --data-root /path/to/ds004100
+python run_fingerprint_ds003029.py /path/to/ds003029   # fingerprint descriptors
+python run_fingerprint_ds004100.py /path/to/ds004100
+python score_fingerprint.py                            # within/cross-cohort SVM
 ```
 
 No patient data are included in this repository; only derived per-patient
