@@ -31,7 +31,7 @@ from before to after seizure onset, one value per patient, on 28 ECoG patients
 
 - **Their code:** [`ieeg-portal/EpiVR`](https://github.com/ieeg-portal/EpiVR), notebook [`e01A. Connectivity Matrix as feature.ipynb`](https://github.com/ieeg-portal/EpiVR/blob/5a871fe/rsrch_vresect_validation/e01A.%20Connectivity%20Matrix%20as%20feature.ipynb) (+ helper [`akhambhati/Echobase`](https://github.com/akhambhati/Echobase)).
 - **Their data:** the per-second series [`data/e01A_broadband_CC.csv`](https://github.com/ieeg-portal/EpiVR/blob/5a871fe/data/e01A_broadband_CC.csv) the same repo released (present before commit [`21df54d`](https://github.com/ieeg-portal/EpiVR/commit/21df54d19dc21c53bb0d61c3f03e5838196ab135)), plus the raw recordings on iEEG.org / OpenNeuro.
-- **Our code:** `hup_synchronizability_auc.py`, `run_sync_ds003029.py`.
+- **Our code:** [`hup_synchronizability_auc.py`](hup_synchronizability_auc.py), [`run_sync_ds003029.py`](run_sync_ds003029.py).
 - **Match:** our measure vs theirs **r = 0.73** (n = 15); our scoring of their series reproduces their outcome AUC, **0.825 vs the published 0.89**. We match the authors' own output at both stages, so the implementation is faithful; where the public cohort diverges, it is the patients that differ.
 
 ---
@@ -70,7 +70,7 @@ model is the MORF random forest above.)
 
 - **Their code:** [`adam2392/fragility_in_ieeg`](https://github.com/adam2392/fragility_in_ieeg) (interpretability derivatives; algorithm archived at [doi:10.34747/eagk-r33477](https://doi.org/10.34747/eagk-r33477)).
 - **Their data:** OpenNeuro ds003029 + their released per-subject SOZ / non-SOZ fragility values.
-- **Our code:** `neural_fragility.py`, `run_fragility_ds003029.py`, `run_fragility_ds004100.py`; outcome model `fragility_morf.py`, `run_fragility_morf_ds004100.py`, `run_fragility_morf_ds003029.py`, `score_morf.py`.
+- **Our code:** [`neural_fragility.py`](neural_fragility.py), [`run_fragility_ds003029.py`](run_fragility_ds003029.py), [`run_fragility_ds004100.py`](run_fragility_ds004100.py); outcome model [`fragility_morf.py`](fragility_morf.py), [`run_fragility_morf_ds004100.py`](run_fragility_morf_ds004100.py), [`run_fragility_morf_ds003029.py`](run_fragility_morf_ds003029.py), [`score_morf.py`](score_morf.py).
 - **Match:** pt1 SOZ-localization **0.90** against the authors' near-perfect exemplar; cohort-wide localizer **0.62** brackets their own **0.56**; the MORF outcome forest reaches **0.74** on home Li, near the published **0.89**. Both the biomarker and the model match the authors on the authors' data.
 
 ---
@@ -127,7 +127,7 @@ If each outcome model is valid only inside a particular patient population, the
 first step is to score, from the implant and the ictal recording alone, how good
 a candidate each patient is, and so which arm they belong to, before any
 algorithm-specific feature or treated zone is used, a prognosis-without-treatment
-score read as **P(good surgical candidate)**. `run_candidacy_ds004100.py` uses
+score read as **P(good surgical candidate)**. [`run_candidacy_ds004100.py`](run_candidacy_ds004100.py) uses
 three pre-treatment features: implant laterality (unilateral vs bilateral),
 implant size (number of good contacts), and ictal beta involvement (fraction of
 contacts whose 13-30 Hz power changes more than two-fold from 60 s before onset
