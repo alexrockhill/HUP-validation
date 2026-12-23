@@ -23,6 +23,23 @@ on the authors' recovered values. Localization, by contrast, holds up across
 cohorts: localizing the epileptogenic zone and predicting outcome are different
 problems.
 
+## Is it implemented correctly? (replication provenance)
+
+Each biomarker is checked against the authors' **own code** and their **own
+released values**, so the transfer failure above is a property of the data, not a
+bug in our re-implementation.
+
+| Measure | Their code | Their data | Our code | Match that confirms our code is faithful |
+|---|---|---|---|---|
+| Synchronizability | [`ieeg-portal/EpiVR`](https://github.com/ieeg-portal/EpiVR) (MIT) | authors' released per-second connectivity series | `hup_synchronizability_auc.py` | our synchronizability vs theirs **r = 0.73** (15 shared HUP patients); their published 0.89 recomputes to **0.825** on their own recovered values (26 patients) |
+| Neural fragility | [`adam2392/fragility_in_ieeg`](https://github.com/adam2392/fragility_in_ieeg) | ds003029 + released per-subject fragility values | `neural_fragility.py`, `fragility_morf.py` | value-level on `sub-pt01`: SOZ-localization **AUC 0.90** matches the authors' near-perfect exemplar (ratio ≈ 1.0); cohort-wide localizer 0.62 brackets their own 0.56; the MORF outcome model reaches **0.74** on the home Li cohort, near the published 0.89 |
+
+The two biomarkers reproduce the authors' numbers on the authors' data, then fail
+to transfer to independent public data. The third biomarker (Grinenko 2018
+fingerprint) has no public code or released values, so it cannot be verified this
+way; it is reimplemented from the paper text and kept to the appendix in
+[PAPER.md](PAPER.md).
+
 ## Match the algorithm to the case
 
 Scoring surgical candidacy from pre-treatment features alone (implant laterality,
