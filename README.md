@@ -11,14 +11,17 @@ Methods, scripts, and full results: **[PAPER.md](PAPER.md)**.
 
 ## Outcome AUC (seizure-free vs not)
 
-| Measure | Authors' own data | HUP (ds004100) | Li (ds003029) |
+| Measure | Published | HUP (ds004100) | Li (ds003029) |
 |---|---|---|---|
 | Synchronizability (Kini 2019) | 0.89 | 0.57 | 0.66 |
-| Neural fragility (Li 2021) | 0.89 | 0.37 | 0.54 |
+| Neural fragility (Li 2021, random forest) | 0.89 | 0.48 | **0.74** |
 
-The published ~0.89 is a home-cohort result; on independent public cohorts both
-fall to near chance. Localization, by contrast, holds up across cohorts:
-localizing the epileptogenic zone and predicting outcome are different problems.
+The published ~0.89 does not transfer to independent public data. Fragility's own
+random forest still reaches **0.74 on its home Li cohort** but drops to **0.48 on
+the independent HUP cohort**; synchronizability is 0.57 / 0.66, reproducing only
+on the authors' recovered values. Localization, by contrast, holds up across
+cohorts: localizing the epileptogenic zone and predicting outcome are different
+problems.
 
 ## Match the algorithm to the case
 

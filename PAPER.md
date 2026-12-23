@@ -33,20 +33,23 @@ the full HUP release and the Li cohort. The published home-cohort numbers
 (synchronizability 0.89, reproduced at 0.825 on the authors' own recovered
 series, §1; fragility 0.89 from a Random Forest, §2) are reported in §1-2.
 
-| Measure \ cohort | HUP (ds004100, n=55) | Li (ds003029, n=30) |
+| Measure \ cohort | HUP (ds004100) | Li (ds003029) |
 |---|---|---|
-| Synchronizability | 0.57 | 0.66 |
-| Neural fragility | 0.37 | 0.54 |
+| Synchronizability (single statistic) | 0.57 | 0.66 |
+| Neural fragility (MORF random forest) | 0.48 | **0.74** |
 
 Each measure appears on one cohort it was developed near (HUP for
-synchronizability, Li for fragility) and on the other. The pattern is the thesis:
-**the home-cohort outcome results (synchronizability and fragility both ~0.89) do
-not transfer to independent public data.** The synchronizability 0.89 reproduces
-only on the authors' own recovered values (0.825, §1); recomputed on the public
-ds004100 release it is 0.57, and on Li 0.66, both near chance. Fragility is 0.37
-on HUP and 0.54 on Li. The published separation is a property of the home cohort
-(its patients, onset markers, and outcome labels), not a transportable property
-of the measure.
+synchronizability, **Li for fragility**) and on the other; fragility uses the
+authors' own random-forest model (§2), synchronizability its single pre-to-ictal
+statistic (§1). The pattern is the thesis: **the published home-cohort results
+reproduce on the home cohort but do not transfer to an independent one.**
+Fragility's random forest reaches **0.74 on its home Li cohort** (near the
+published 0.89) yet is at chance on HUP (**0.48** within-cohort, 0.49 trained on
+Li), so the model is faithful but its outcome signal is cohort-bound.
+Synchronizability reproduces only on the authors' own recovered values (0.825,
+§1); recomputed on the public ds004100 release it is 0.57, and on Li 0.66.
+Outcome separation is a property of the home cohort (its patients, onset markers,
+and outcome labels), not a transportable property of the measure.
 
 Localization is a separate story and holds up. Fragility localizes the clinical
 zone modestly and tracks the seizure-onset zone (SOZ) somewhat better than the
@@ -106,13 +109,23 @@ level:
   localizer, is only **0.56** across their 89 subjects (not 0.89); ours gives
   **0.62** on ds003029, bracketing it. Both show the biomarker is a modest
   localizer; the 0.89 is the Random Forest over the heatmap.
-- **Outcome.** A simple SOZ-minus-rest outcome score gives **0.54** on ds003029
-  and **0.37** on the full HUP cohort (at chance) but **0.73** on the ECoG
-  resection subset of HUP (the matrix above): outcome prediction depends on which
-  patients are in the cohort, not on the biomarker alone.
+- **Outcome, the authors' model.** The published 0.89 is not the raw biomarker
+  (a simple SOZ-minus-rest contrast is near chance: 0.54 on Li, 0.37 on HUP); it
+  is a random forest over the fragility heatmap. We reproduce that modelling layer
+  with the authors' own feature map (arXiv:1909.11799, MORF): each patient is a
+  20 x T image of fragility quantiles (ten quantiles inside the clinical SOZ, ten
+  outside, per time point around onset, so patients with 30-150 contacts are
+  comparable), classified by a 500-tree random forest. On its **home Li cohort**
+  this reaches **AUC 0.74** (stratified tenfold CV, near the published 0.89),
+  confirming the model is faithful. But on the independent **HUP** cohort it is at
+  chance: **0.48** within-cohort CV, **0.49** trained on Li and tested on HUP
+  (and 0.55 the other way). The faithful model reproduces the home result and
+  still does not transfer: outcome prediction depends on which patients are in the
+  cohort, not on the biomarker or the model.
 
 Scripts: `neural_fragility.py`, `run_fragility_ds003029.py`,
-`run_fragility_ds004100.py`.
+`run_fragility_ds004100.py`, `fragility_morf.py`,
+`run_fragility_morf_ds004100.py`, `run_fragility_morf_ds003029.py`.
 
 ## Interpretation
 
@@ -147,9 +160,10 @@ The contributing factors behind the non-transfer:
    validated on.
 2. **Cohort composition.** The public cohorts are larger, more SEEG, and include
    more ablations than the original mostly-ECoG resection series.
-3. **Modelling layer.** Fragility's headline 0.89 depends on a Random Forest
-   trained over the biomarker heatmap, not the biomarker alone; the raw contrast
-   is near chance.
+3. **Modelling layer.** Fragility's headline 0.89 is a random forest over the
+   heatmap, not the biomarker alone (the raw contrast is near chance). That
+   faithful model (§2) reaches 0.74 on its home Li cohort but is at chance on HUP
+   (0.48), so even the right model does not transfer.
 4. **Annotation and preprocessing choices** (onset marker, montage, contact
    selection, expert vs automatic marking) each move individual patients by more
    than the effect size.
@@ -209,6 +223,9 @@ pip install numpy scipy pandas mne scikit-learn scikit-image openpyxl
 # point each script at a local copy of the public dataset:
 DS004100_ROOT=/path/to/ds004100 python run_fragility_ds004100.py
 DS003029_ROOT=/path/to/ds003029 python run_fragility_ds003029.py
+python run_fragility_morf_ds004100.py /path/to/ds004100   # fragility random forest
+python run_fragility_morf_ds003029.py /path/to/ds003029
+python score_fragility_morf.py                            # within + cross-cohort
 DS003029_ROOT=/path/to/ds003029 python run_sync_ds003029.py
 python hup_synchronizability_auc.py --data-root /path/to/ds004100
 python run_fingerprint_ds003029.py /path/to/ds003029   # fingerprint descriptors
