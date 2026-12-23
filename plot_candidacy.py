@@ -18,9 +18,10 @@ GOOD, BAD = "#1b9e77", "#d95f02"              # colorblind-safe (Dark2)
 bins = np.histogram_bin_edges(d.candidacy, bins=11)
 
 fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=150)
-ax.axvspan(bins[0], thr, color="0.93", zorder=0)
-ax.hist(f, bins=bins, color=BAD, alpha=0.75, label=f"Not seizure-free (n={len(f)})")
-ax.hist(s, bins=bins, color=GOOD, alpha=0.60, label=f"Seizure-free, Engel I (n={len(s)})")
+ax.axvspan(bins[0], thr, color="0.95", zorder=0)
+hk = dict(bins=bins, histtype="stepfilled", density=True, alpha=0.4, lw=2.0)
+ax.hist(s, color=GOOD, edgecolor=GOOD, label=f"Engel I (n={len(s)})", **hk)
+ax.hist(f, color=BAD, edgecolor=BAD, label=f"Engel II+ (n={len(f)})", **hk)
 ax.axvline(thr, color="0.2", ls="--", lw=1.6)
 
 ax.set_ylim(0, ax.get_ylim()[1] * 1.14)
@@ -31,7 +32,7 @@ ax.text(thr + 0.05, ymax * 0.44, f"focal / multifocal\nthreshold (median {thr:.2
         rotation=90, ha="left", va="center", color="0.3", fontsize=8)
 
 ax.set_xlabel("Surgical-candidacy / focality score  (unilateral + small implant + focal ictal beta)")
-ax.set_ylabel("Patients")
+ax.set_ylabel("Density")
 ax.set_title(f"HUP (ds004100): candidacy score vs surgical outcome   (AUC = {auc:.2f}, n={len(d)})")
 ax.legend(frameon=False, loc="upper right")
 ax.spines[["top", "right"]].set_visible(False)

@@ -29,7 +29,7 @@ from before to after seizure onset, one value per patient, on 28 ECoG patients
 
 **Replication provenance**
 
-- **Their code:** `ieeg-portal/EpiVR`, notebook `e01A. Connectivity Matrix as feature.ipynb` (+ helper `akhambhati/Echobase`).
+- **Their code:** [`ieeg-portal/EpiVR`](https://github.com/ieeg-portal/EpiVR), notebook `e01A. Connectivity Matrix as feature.ipynb` (+ helper [`akhambhati/Echobase`](https://github.com/akhambhati/Echobase)).
 - **Their data:** the per-second series `data/e01A_broadband_CC.csv` the same repo released (present before commit `21df54d`), plus the raw recordings on iEEG.org / OpenNeuro.
 - **Our code:** `hup_synchronizability_auc.py`, `run_sync_ds003029.py`.
 - **Match:** our measure vs theirs **r = 0.73** (n = 15); our scoring of their series reproduces their outcome AUC, **0.825 vs the published 0.89**. We match the authors' own output at both stages, so the implementation is faithful; where the public cohort diverges, it is the patients that differ.
@@ -42,7 +42,7 @@ Published headline: **median AUC 0.89** (0.88 ± 0.064, tenfold CV) for surgical
 outcome, from a random forest over each patient's fragility heatmap, 91 patients
 at five centers. ds003029 is the public release of that cohort.
 
-Because ds003029 is the authors' own data and `adam2392/fragility_in_ieeg` ships
+Because ds003029 is the authors' own data and [`adam2392/fragility_in_ieeg`](https://github.com/adam2392/fragility_in_ieeg) ships
 their per-subject fragility values, the re-implementation is checked **at the
 value level**, not just described:
 
@@ -53,7 +53,7 @@ value level**, not just described:
   bracketing it. The biomarker is a modest localizer for everyone; the 0.89 is
   the random forest over the heatmap.
 - **Outcome model:** reproducing the authors' own feature map and forest
-  (arXiv:1909.11799, MORF), the model reaches **AUC 0.74** on the home Li cohort
+  ([arXiv:1909.11799](https://arxiv.org/abs/1909.11799), MORF), the model reaches **AUC 0.74** on the home Li cohort
   (near the published 0.89), confirming the modelling layer is faithful too.
 
 Reference choice (common-average vs none) shifts the numbers but not the story:
@@ -68,7 +68,7 @@ model is the MORF random forest above.)
 
 **Replication provenance**
 
-- **Their code:** `adam2392/fragility_in_ieeg` (interpretability derivatives; algorithm archived at doi:10.34747/eagk-r33477).
+- **Their code:** [`adam2392/fragility_in_ieeg`](https://github.com/adam2392/fragility_in_ieeg) (interpretability derivatives; algorithm archived at [doi:10.34747/eagk-r33477](https://doi.org/10.34747/eagk-r33477)).
 - **Their data:** OpenNeuro ds003029 + their released per-subject SOZ / non-SOZ fragility values.
 - **Our code:** `neural_fragility.py`, `run_fragility_ds003029.py`, `run_fragility_ds004100.py`; outcome model `fragility_morf.py`, `run_fragility_morf_ds004100.py`, `run_fragility_morf_ds003029.py`, `score_morf.py`.
 - **Match:** pt1 SOZ-localization **0.90** against the authors' near-perfect exemplar; cohort-wide localizer **0.62** brackets their own **0.56**; the MORF outcome forest reaches **0.74** on home Li, near the published **0.89**. Both the biomarker and the model match the authors on the authors' data.
@@ -99,10 +99,10 @@ measure.
 clinically annotated zone modestly and consistently, tracking the seizure-onset
 zone (SOZ) somewhat better than the resected tissue (treated zone, TZ):
 
-| Localization target | HUP ECoG resection (n=20) | HUP full (n=55) | Li ds003029 (n=30) |
-|---|---|---|---|
-| SOZ (clinical onset) | 0.63 | 0.69 | 0.62 |
-| TZ (resected) | 0.57 | 0.64 | n/a |
+| Localization target | HUP (ds004100, n=55) | Li (ds003029, n=30) |
+|---|---|---|
+| SOZ (seizure-onset zone) | 0.69 | 0.62 |
+| TZ (treated/resected zone) | 0.64 | n/a |
 
 (TZ exists only where tissue was resected, so it is HUP-only.) So the measure is
 implemented faithfully and finds the epileptogenic zone about equally well across
