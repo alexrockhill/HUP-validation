@@ -35,19 +35,23 @@ series, §1; fragility 0.89 from a Random Forest, §2) are reported in §1-2.
 
 | Measure \ cohort | HUP (ds004100) | Li (ds003029) |
 |---|---|---|
-| Synchronizability (single statistic) | 0.57 | 0.66 |
+| Synchronizability (pre-to-ictal drop) | 0.57 | 0.66 |
+| Synchronizability (trajectory random forest) | 0.41 | 0.45 |
 | Neural fragility (MORF random forest) | 0.48 | **0.74** |
 
 Each measure appears on one cohort it was developed near (HUP for
-synchronizability, **Li for fragility**) and on the other; fragility uses the
-authors' own random-forest model (§2), synchronizability its single pre-to-ictal
-statistic (§1). The pattern is the thesis: **the published home-cohort results
-reproduce on the home cohort but do not transfer to an independent one.**
-Fragility's random forest reaches **0.74 on its home Li cohort** (near the
-published 0.89) yet is at chance on HUP (**0.48** within-cohort, 0.49 trained on
-Li), so the model is faithful but its outcome signal is cohort-bound.
-Synchronizability reproduces only on the authors' own recovered values (0.825,
-§1); recomputed on the public ds004100 release it is 0.57, and on Li 0.66.
+synchronizability, **Li for fragility**) and on the other. The pattern is the
+thesis: **the published home-cohort results reproduce on the home cohort but do
+not transfer to an independent one.** Fragility's random forest reaches **0.74 on
+its home Li cohort** (near the published 0.89) yet is at chance on HUP (**0.48**
+within-cohort, 0.49 trained on Li), so the model is faithful but its outcome
+signal is cohort-bound. Synchronizability reproduces only on the authors' own
+recovered values (0.825, §1); recomputed on the public ds004100 release it is
+0.57, and on Li 0.66. Putting synchronizability through the *same* random forest
+over its full peri-onset trajectory (an apples-to-apples check against fragility)
+does not help: 0.41 and 0.45, at or below its single-drop value, because unlike
+fragility it is one whole-network scalar per time point with no multivariate
+structure for the forest to exploit.
 Outcome separation is a property of the home cohort (its patients, onset markers,
 and outcome labels), not a transportable property of the measure.
 
@@ -89,7 +93,8 @@ replication audit).
   gives **0.66**, above chance but below the home-cohort value.
 
 Scripts: `hup_synchronizability_auc.py`, `run_sync_ds003029.py`,
-`recovered_cohort_authors.csv`.
+`recovered_cohort_authors.csv`, `sync_morf.py`, `run_sync_morf_ds004100.py`,
+`run_sync_morf_ds003029.py` (the trajectory random-forest check).
 
 ## 2. Neural fragility (Li 2021)
 
@@ -223,11 +228,13 @@ pip install numpy scipy pandas mne scikit-learn scikit-image openpyxl
 # point each script at a local copy of the public dataset:
 DS004100_ROOT=/path/to/ds004100 python run_fragility_ds004100.py
 DS003029_ROOT=/path/to/ds003029 python run_fragility_ds003029.py
-python run_fragility_morf_ds004100.py /path/to/ds004100   # fragility random forest
-python run_fragility_morf_ds003029.py /path/to/ds003029
-python score_fragility_morf.py                            # within + cross-cohort
 DS003029_ROOT=/path/to/ds003029 python run_sync_ds003029.py
 python hup_synchronizability_auc.py --data-root /path/to/ds004100
+python run_fragility_morf_ds004100.py /path/to/ds004100   # fragility random forest
+python run_fragility_morf_ds003029.py /path/to/ds003029
+python run_sync_morf_ds004100.py /path/to/ds004100        # synchronizability RF
+python run_sync_morf_ds003029.py /path/to/ds003029
+python score_morf.py                                      # within + cross-cohort, both
 python run_fingerprint_ds003029.py /path/to/ds003029   # fingerprint descriptors
 python run_fingerprint_ds004100.py /path/to/ds004100
 python score_fingerprint.py                            # within/cross-cohort SVM
