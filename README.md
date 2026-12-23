@@ -33,8 +33,13 @@ size, ictal beta involvement) sorts patients into two arms:
 | focal (small, unilateral, focal beta) | 79% |
 | multifocal (large, bilateral, widespread) | 53% |
 
-The focal arm is synchronizability's population; the multifocal arm is
-fragility's. The goal is not one universal predictor but routing each patient to
-the algorithm validated on cases like theirs.
+![Candidacy score by outcome, with the focal/multifocal threshold](candidacy_distribution.png)
+
+Good-outcome (seizure-free) patients skew toward the focal end and poor-outcome
+patients toward the multifocal end, but the distributions overlap (AUC 0.65): the
+score sorts cases into arms, it does not cleanly separate them. The focal arm is
+synchronizability's population; the multifocal arm is fragility's. The goal is not
+one universal predictor but routing each patient to the algorithm validated on
+cases like theirs.
 
 No patient data are in this repository, only derived per-patient summary values.
