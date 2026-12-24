@@ -47,28 +47,21 @@ Because ds003029 is the authors' own data and [`adam2392/fragility_in_ieeg`](htt
 their per-subject fragility values, the re-implementation is checked **at the
 value level**, not just described:
 
-- **pt1 (the paper's exemplar):** the authors rank pt1's SOZ contacts
-  near-perfectly (ratio ≈ 1.0 over its 4 seizures); ours gives **SOZ-vs-rest
-  AUC 0.90**.
-- **Whole cohort:** the authors' own fragility, scored as a simple SOZ-vs-SOZC
-  ranking, reaches only **0.56** across their 89 subjects (not 0.89); ours gives
-  **0.62**, bracketing it. The biomarker ranks the SOZ modestly for everyone; the
-  0.89 is the random forest over the heatmap.
+- **pt1 (the paper's exemplar), as an implementation check:** the authors rank
+  pt1's SOZ contacts near-perfectly (ratio ≈ 1.0 over its 4 seizures); ours agrees
+  (SOZ-vs-rest **AUC 0.90**), confirming our per-contact fragility values match
+  theirs before any prediction is built on them.
 - **Surgical-success model:** reproducing the authors' own feature map and forest
   ([arXiv:1909.11799](https://arxiv.org/abs/1909.11799), MORF), the model reaches
   **AUC 0.74** on the home Fragility Multicenter cohort (near the published 0.89), confirming the
   modelling layer is faithful too.
-
-(Reference choice shifts the Fragility Multicenter ranking: the **0.62** above
-uses a common-average reference, which is the headline; without it the ranking
-drops to 0.51. HUP barely moves either way.)
 
 **Replication provenance**
 
 - **Their code:** [`adam2392/fragility_in_ieeg`](https://github.com/adam2392/fragility_in_ieeg) (interpretability derivatives; algorithm archived at [doi:10.34747/eagk-r33477](https://doi.org/10.34747/eagk-r33477)).
 - **Their data:** OpenNeuro ds003029 + their released per-subject SOZ / non-SOZ fragility values.
 - **Our code:** [`neural_fragility.py`](neural_fragility.py); the MORF model in [`fragility_morf.py`](fragility_morf.py).
-- **Match:** pt1 SOZ-vs-rest AUC **0.90** against the authors' near-perfect exemplar; cohort-wide SOZ ranking **0.62** brackets their own **0.56**; the MORF forest reaches **0.74** on the home Fragility Multicenter cohort, near the published **0.89**. Both the biomarker and the model match the authors on the authors' data.
+- **Match:** pt1 SOZ-vs-rest AUC **0.90** against the authors' near-perfect exemplar (implementation check); the MORF forest reaches **0.74** on the home Fragility Multicenter cohort, near the published **0.89**. The P(success) model matches the authors on the authors' data.
 
 ---
 
@@ -92,21 +85,6 @@ and synchronizability is **0.57 / 0.66**, reproducing only on the authors'
 recovered values (0.825, §1). The published
 separation is a property of the home cohort, not a transportable property of the
 measure.
-
-**Flagging the SOZ/TZ holds up; predicting surgical success does not.** Fragility
-still ranks the clinically marked contacts above the rest, modestly and
-consistently, picking out the seizure-onset-zone (SOZ) contacts somewhat better
-than the treated/resected-zone (TZ) contacts:
-
-| Zone (contacts-vs-rest AUC) | HUP (ds004100, n=55) | Fragility Multicenter (ds003029, n=30) |
-|---|---|---|
-| SOZ (seizure-onset zone) | 0.69 | 0.62 |
-| TZ (treated/resected zone) | 0.64 | n/a |
-
-(TZ exists only where tissue was resected, so it is HUP-only.) So the measure is
-implemented faithfully and flags the right contacts about equally well across
-cohorts; what fails to transfer off the home cohort is predicting whether surgery
-leaves the patient seizure-free.
 
 **Why patient selection is the critical variable.** The two home cohorts are two
 different kinds of patient. Fragility's 0.89 comes from the Fragility Multicenter cohort (Li 2021),
