@@ -82,7 +82,7 @@ surgical-success separation collapses:
 | Measure \ cohort | HUP (ds004100) | Li (ds003029) |
 |---|---|---|
 | Synchronizability | 0.57 | 0.66 |
-| Neural fragility | 0.48 | **0.74** (home) |
+| Neural fragility | 0.48 | **0.74** |
 
 Each measure appears on one cohort it was developed near (HUP for
 synchronizability, **Li for fragility**) and on the other. The faithful fragility
