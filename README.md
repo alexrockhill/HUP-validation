@@ -9,7 +9,7 @@ it depends on which patients are in the cohort (patient selection), not on the
 measure.
 
 Datasets: OpenNeuro [ds004100](https://openneuro.org/datasets/ds004100) ("HUP")
-and [ds003029](https://openneuro.org/datasets/ds003029) ("Li").
+and [ds003029](https://openneuro.org/datasets/ds003029) ("Fragility Multicenter").
 
 ---
 
@@ -56,19 +56,19 @@ value level**, not just described:
   0.89 is the random forest over the heatmap.
 - **Surgical-success model:** reproducing the authors' own feature map and forest
   ([arXiv:1909.11799](https://arxiv.org/abs/1909.11799), MORF), the model reaches
-  **AUC 0.74** on the home Li cohort (near the published 0.89), confirming the
+  **AUC 0.74** on the home Fragility Multicenter cohort (near the published 0.89), confirming the
   modelling layer is faithful too.
 
-(Reference choice shifts the Li ranking: the **0.62** above uses a common-average
-reference, which is the headline; without it the Li ranking drops to 0.51. HUP
-barely moves either way.)
+(Reference choice shifts the Fragility Multicenter ranking: the **0.62** above
+uses a common-average reference, which is the headline; without it the ranking
+drops to 0.51. HUP barely moves either way.)
 
 **Replication provenance**
 
 - **Their code:** [`adam2392/fragility_in_ieeg`](https://github.com/adam2392/fragility_in_ieeg) (interpretability derivatives; algorithm archived at [doi:10.34747/eagk-r33477](https://doi.org/10.34747/eagk-r33477)).
 - **Their data:** OpenNeuro ds003029 + their released per-subject SOZ / non-SOZ fragility values.
 - **Our code:** [`neural_fragility.py`](neural_fragility.py); the MORF model in [`fragility_morf.py`](fragility_morf.py).
-- **Match:** pt1 SOZ-vs-rest AUC **0.90** against the authors' near-perfect exemplar; cohort-wide SOZ ranking **0.62** brackets their own **0.56**; the MORF forest reaches **0.74** on home Li, near the published **0.89**. Both the biomarker and the model match the authors on the authors' data.
+- **Match:** pt1 SOZ-vs-rest AUC **0.90** against the authors' near-perfect exemplar; cohort-wide SOZ ranking **0.62** brackets their own **0.56**; the MORF forest reaches **0.74** on the home Fragility Multicenter cohort, near the published **0.89**. Both the biomarker and the model match the authors on the authors' data.
 
 ---
 
@@ -76,7 +76,7 @@ barely moves either way.)
 
 The published numbers are home-cohort results (both ~0.89, reproduced above:
 synchronizability 0.825 on the authors' recovered series, fragility 0.74 from the
-MORF forest on its home Li cohort). On the independent public cohorts,
+MORF forest on its home Fragility Multicenter cohort). On the independent public cohorts,
 surgical-success separation collapses:
 
 | Measure \ cohort | HUP (ds004100) | Fragility Multicenter (ds003029) |
@@ -84,9 +84,10 @@ surgical-success separation collapses:
 | Synchronizability | 0.57 | 0.66 |
 | Neural fragility | 0.48 | **0.74** |
 
-Each measure appears on one cohort it was developed near (HUP for
-synchronizability, **Li for fragility**) and on the other. The faithful fragility
-forest reaches **0.74 on its home Li cohort** but is at chance on HUP (**0.48**),
+Each measure appears on one cohort it was developed near (synchronizability on
+HUP, fragility on the **Fragility Multicenter** cohort) and on the other. The
+faithful fragility forest reaches **0.74 on its home Fragility Multicenter
+cohort** but is at chance on HUP (**0.48**),
 and synchronizability is **0.57 / 0.66**, reproducing only on the authors'
 recovered values (0.825, §1). The published
 separation is a property of the home cohort, not a transportable property of the
@@ -108,7 +109,7 @@ cohorts; what fails to transfer off the home cohort is predicting whether surger
 leaves the patient seizure-free.
 
 **Why patient selection is the critical variable.** The two home cohorts are two
-different kinds of patient. Fragility's 0.89 comes from the Li 2021 cohort,
+different kinds of patient. Fragility's 0.89 comes from the Fragility Multicenter cohort (Li 2021),
 two-thirds Cleveland Clinic and skewed toward complex, multifocal, SEEG-evaluated
 cases; its signal is carried by the harder multifocal evaluations.
 Synchronizability's 0.89 comes from the Kini 2019 series, mostly ECoG resections
