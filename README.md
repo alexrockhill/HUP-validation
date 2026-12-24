@@ -59,13 +59,9 @@ value level**, not just described:
   **AUC 0.74** on the home Li cohort (near the published 0.89), confirming the
   modelling layer is faithful too.
 
-Re-referencing (common-average vs none) shifts the SOZ-vs-rest ranking on Li but
-barely on HUP; the headline uses the common-average reference:
-
-| reference | SOZ ranking, Li (ds003029) | SOZ ranking, HUP (ds004100) |
-|---|---|---|
-| common-average (CAR) | 0.62 | 0.69 |
-| none | 0.51 | 0.71 |
+(Reference choice shifts the Li ranking: the **0.62** above uses a common-average
+reference, which is the headline; without it the Li ranking drops to 0.51. HUP
+barely moves either way.)
 
 **Replication provenance**
 
@@ -85,14 +81,14 @@ surgical-success separation collapses:
 
 | Measure \ cohort | HUP (ds004100) | Li (ds003029) |
 |---|---|---|
-| Synchronizability (pre-to-ictal drop) | 0.57 | 0.66 |
-| Neural fragility (MORF random forest) | 0.48 | **0.74** (home) |
+| Synchronizability | 0.57 | 0.66 |
+| Neural fragility | 0.48 | **0.74** (home) |
 
 Each measure appears on one cohort it was developed near (HUP for
 synchronizability, **Li for fragility**) and on the other. The faithful fragility
-forest reaches **0.74 on its home Li cohort** but is at chance on HUP (**0.48**
-within-cohort, 0.49 trained on Li), and synchronizability is **0.57 / 0.66**,
-reproducing only on the authors' recovered values (0.825, §1). The published
+forest reaches **0.74 on its home Li cohort** but is at chance on HUP (**0.48**),
+and synchronizability is **0.57 / 0.66**, reproducing only on the authors'
+recovered values (0.825, §1). The published
 separation is a property of the home cohort, not a transportable property of the
 measure.
 
