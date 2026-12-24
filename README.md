@@ -79,7 +79,7 @@ synchronizability 0.825 on the authors' recovered series, fragility 0.74 from th
 MORF forest on its home Li cohort). On the independent public cohorts,
 surgical-success separation collapses:
 
-| Measure \ cohort | HUP (ds004100) | Li (ds003029) |
+| Measure \ cohort | HUP (ds004100) | Fragility Multicenter (ds003029) |
 |---|---|---|
 | Synchronizability | 0.57 | 0.66 |
 | Neural fragility | 0.48 | **0.74** |
@@ -97,7 +97,7 @@ still ranks the clinically marked contacts above the rest, modestly and
 consistently, picking out the seizure-onset-zone (SOZ) contacts somewhat better
 than the treated/resected-zone (TZ) contacts:
 
-| Zone (contacts-vs-rest AUC) | HUP (ds004100, n=55) | Li (ds003029, n=30) |
+| Zone (contacts-vs-rest AUC) | HUP (ds004100, n=55) | Fragility Multicenter (ds003029, n=30) |
 |---|---|---|
 | SOZ (seizure-onset zone) | 0.69 | 0.62 |
 | TZ (treated/resected zone) | 0.64 | n/a |
